@@ -1,0 +1,23 @@
+// Artemis MCP config for Windsurf (Codeium Cascade).
+// Place at ~/.codeium/windsurf/mcp_config.json (macOS/Linux) or
+// %USERPROFILE%\.codeium\windsurf\mcp_config.json (Windows). You can also
+// open it from Cascade: the MCP/plugins icon -> Configure (Manage MCPs).
+// Windsurf expects STRICT JSON here -- delete these // comment lines before
+// saving, then restart Windsurf.
+// Format: Windsurf mcpServers; verify against https://docs.windsurf.com/windsurf/cascade/mcp
+//
+// Streamable HTTP alternative (desktop app running): replace the "command"/
+// "args"/"env" entry with a remote server:
+//   "artemis": { "serverUrl": "http://127.0.0.1:<PORT>/mcp" }
+{
+  "mcpServers": {
+    "artemis": {
+      "command": "/path/to/quiver",
+      "args": [],
+      "env": {
+        "ARTEMIS_LOG": "warn",
+        "ARTEMIS_SCOPE_SUFFIXES": "example.com"
+      }
+    }
+  }
+}

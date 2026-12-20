@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Artemis · MCP harness walkthrough</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/walkthrough.css" />
+  </head>
+  <body>
+    <nav class="modes">
+      <a href="/">Free range testing</a>
+      <a href="/walkthrough">Proxy & intercept</a>
+      <a href="/walkthrough-tokens">Tokens & payloads</a>
+      <a href="/walkthrough-mcp-harness" class="active">MCP harness</a>
+      <a href="/walkthrough-copilot">Arti</a>
+    </nav>
+    <header>
+      <h1>Artemis · MCP harness walkthrough</h1>
+      <p class="muted">
+        Verify the MCP integration end-to-end: install the
+        <code>quiver</code> binary, point an AI harness
+        (Claude Desktop, Cursor, Cline, Claude Code) at it, confirm
+        the full <b>79-tool</b> catalogue is reachable, and drive one
+        example of each tier (Low / Medium / High) through the harness.
+      </p>
+      <p class="muted">
+        Steps 1–7 cover the bring-up and the three tiers. Steps 8–19
+        then walk <b>every major tool group</b> against the local test
+        target — scanner, crawler &amp; discovery, OAST, interception,
+        sequencer, findings, organizer, automation, memory/docs, the
+        PoC generators, and workspace export/import — so you can confirm
+        each surface really dispatches, not just that it lists.
+      </p>
+      <p class="muted">
+        Config snippets live in <code>docs/harness-configs/</code>.
+      </p>
+    </header>
+
+    <main>
+      <!-- ============================== 1. Install ======================= -->
+      <section class="step" data-step="mcp-1">
+        <h2><span class="num">1</span> Install the binary</h2>
+        <p class="muted">
+          One <code>cargo install</code> drops
+          <code>quiver</code> at
+          <code>~/.cargo/bin/</code>, which is on <code>PATH</code> for
+          every supported harness.
+        </p>
+        <pre><code>cargo install --path bin/quiver</code></pre>
+        <p class="muted">
+          Confirm the binary is reachable:
+        </p>
+        <pre><code>which quiver
+quiver --help</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: a path like <code>/Users/you/.cargo/bin/quiver</code>
+            and a usage block listing <code>--data-dir</code> and
+            <code>--log-level</code>.
+          </span>
+          <button class="primary" data-mark-done="mcp-1">mark done</button>
+        </div>
+      </section>
+
+      <!-- ============================== 2. Pick a transport ============= -->
+      <section class="step" data-step="mcp-2">
+        <h2><span class="num">2</span> Pick your transport</h2>
+        <p class="muted">
+          Two options:
+        </p>
+        <ul class="todo">
+          <li><b>Transport A — stdio</b> (standalone). The harness
+            launches <code>quiver</code> as a subprocess;
+            Artemis runs headless. Every tier auto-grants.</li>
+          <li><b>Transport B — Streamable HTTP</b> (desktop app). The
+            running Artemis desktop app serves MCP on a loopback port.
+            High-tier calls open the approval modal inside the GUI;
+            every edit is reflected in the UI immediately. Run
+            <code>cargo tauri dev</code>, open Settings, click
+            <b>Start MCP gateway</b>, note the port
+            (default <code>7850</code>).</li>
+        </ul>
+        <div class="actions">
+          <span class="ok-hint">
+            This walkthrough covers both. Pick A for your first
+            harness swap in step 9; B is the recommended daily driver.
+          </span>
+          <button class="primary" data-mark-done="mcp-2">mark done</button>
+        </div>
+      </section>
+
+      <!-- ============================== 2b. Wire the config ============== -->
+      <section class="step" data-step="mcp-2b">
+        <h2><span class="num">2b</span> Wire your harness config</h2>
+        <p class="muted">
+          Edit the config file for your harness and drop in the
+          <code>artemis</code> MCP server entry. For Transport A use
+          the stdio snippet; for Transport B use
+          <code>http-gui.json</code> and replace <code>&lt;PORT&gt;</code>
+          with the port you saw in step 2.
+        </p>
+        <ul class="todo">
+          <li><b>Claude Desktop</b> — paste the chosen snippet into
+            <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
+            (macOS) or <code>%APPDATA%\Claude\claude_desktop_config.json</code>
+            (Windows).</li>
+          <li><b>Cursor</b> — paste into
+            <code>~/.cursor/mcp.json</code> (global) or
+            <code>.cursor/mcp.json</code> at your project root.</li>
+          <li><b>Claude Code</b> — drop as <code>.mcp.json</code>
+            at your project root.</li>
+          <li><b>Cline (VS Code)</b> — merge into your VS Code settings.</li>
+        </ul>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the harness restarts without an MCP error banner.
+            On Cursor, the <b>Settings → Features → MCP</b> panel
+            lists <code>artemis</code> as connected.
+          </span>
+          <button class="primary" data-mark-done="mcp-2b">mark done</button>
+        </div>
+      </section>
+
+      <!-- ============================== 3. Discovery ===================== -->
+      <section class="step" data-step="mcp-3">
+        <h2><span class="num">3</span> Discovery — ask for the catalogue</h2>
+        <p class="muted">
+          In a new conversation inside the harness, ask verbatim:
+        </p>
+        <blockquote>
+          What Artemis tools do you have? List their names and
+          one-line descriptions.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the harness lists the catalogue grouped by prefix.
+            Over Transport B (HTTP) that is the full <b>79 tools</b>; over
+            Transport A (stdio) it is <b>73</b> — <code>scope.set</code>,
+            <code>plugins.load</code>/<code>unload</code> and
+            <code>workspace.export</code>/<code>import</code>/<code>manifest</code>
+            are withheld from an untrusted stdio client (see step 2b), so the
+            <code>scope.set</code> and <code>workspace.*</code> steps below need
+            Transport B. The groups: the core manual set
+            (<code>proxy.*</code>, <code>scope.*</code>,
+            <code>repeater.*</code>, <code>decoder.*</code>,
+            <code>comparer.diff</code>, <code>intruder.*</code>) plus
+            the automated surfaces exercised below:
+            <code>scanner.*</code>, <code>crawler.*</code>,
+            <code>discovery.run</code>, <code>collaborator.*</code>,
+            <code>intercept.*</code>, <code>sequencer.*</code>,
+            <code>findings.*</code>, <code>organizer.*</code>,
+            <code>macros.*</code>, <code>session_rules.*</code>,
+            <code>ratelimit.*</code>, <code>notes.*</code>,
+            <code>docs.search</code>, <code>csrf.generate_poc</code>,
+            <code>clickbandit.generate</code>,
+            <code>target.analyze</code>, and
+            <code>workspace.*</code>.
+          </span>
+          <button class="primary" data-mark-done="mcp-3">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================== 4. Low-tier flow ================= -->
+      <section class="step" data-step="mcp-4">
+        <h2><span class="num">4</span> Low tier — <code>decoder.transform</code></h2>
+        <p class="muted">
+          Low-tier tools auto-grant. Ask the harness:
+        </p>
+        <blockquote>
+          Base64-encode the string "artemis" using the
+          decoder.transform tool.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: a tool call to <code>decoder.transform</code> with
+            <code>direction=encode</code>, output
+            <code>YXJ0ZW1pcw==</code>. No approval modal, no error.
+          </span>
+          <button class="primary" data-mark-done="mcp-4">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================== 5. Medium-tier flow ============== -->
+      <section class="step" data-step="mcp-5">
+        <h2><span class="num">5</span> Medium tier — <code>proxy.start</code> + <code>scope.set</code></h2>
+        <p class="muted">
+          Medium-tier tools also auto-grant in Phase 1 (the GUI
+          per-call modal is Phase 2). Ask the harness:
+        </p>
+        <blockquote>
+          Start the Artemis proxy on 127.0.0.1:8080 and narrow the
+          scope to only hosts ending in <code>example.com</code>.
+          Then show me the current scope rules.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: a <code>proxy.start</code> call returning
+            <code>listen=127.0.0.1:8080</code>, a
+            <code>scope.set</code> call with
+            <code>applied=1</code>, and a <code>scope.get</code> call
+            returning that one rule.
+          </span>
+          <button class="primary" data-mark-done="mcp-5">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================== 6. Scope egress enforcement ====== -->
+      <section class="step" data-step="mcp-6">
+        <h2><span class="num">6</span> Scope egress enforcement</h2>
+        <p class="muted">
+          With the scope above still in place, try to send a request
+          to an out-of-scope host:
+        </p>
+        <blockquote>
+          Use repeater.send to GET
+          <code>http://127.0.0.1:4000/</code>.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the harness surfaces a tool-level error containing
+            <code>denied: out of scope …</code>. The scope guard
+            refuses at the HTTP egress point, not at the agent layer.
+          </span>
+          <button class="primary" data-mark-done="mcp-6">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================== 7. High-tier flow ================ -->
+      <section class="step" data-step="mcp-7">
+        <h2><span class="num">7</span> High tier — <code>intruder.launch</code></h2>
+        <p class="muted">
+          Behaviour depends on the transport:
+        </p>
+        <ul class="todo">
+          <li><b>Transport A — stdio</b>: auto-grants (operator launched
+            the binary → implicit consent).</li>
+          <li><b>Transport B — HTTP gateway</b>: the Artemis desktop
+            app's approval modal appears with the tool name, source
+            (<code>mcp</code>), harness client string, and the args
+            pretty-printed. Click <b>Allow once</b> to proceed; click
+            <b>Deny</b> or hit Esc to refuse.</li>
+        </ul>
+        <p class="muted">
+          Widen the scope back to allow everything, then ask:
+        </p>
+        <blockquote>
+          Set the scope to allow all hosts. Then launch an Intruder
+          Sniper attack against POST
+          <code>http://127.0.0.1:4000/api/auth</code> with the
+          <code>authorization</code> field at numeric range 1..200.
+          When it finishes, show me which value returned 200.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>scope.set</code> → <code>intruder.launch</code>
+            → one or more <code>intruder.get_results</code> calls →
+            the harness reports <code>authorization=85</code> as the
+            one row that returned 200.
+          </span>
+          <button class="primary" data-mark-done="mcp-7">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 10. Passive + active scanning ============= -->
+      <section class="step" data-step="mcp-scanner">
+        <h2><span class="num">8</span> Scanner — passive &amp; active</h2>
+        <p class="muted">
+          With the proxy running and scope wide, browse the test target
+          so some exchanges are captured, then drive the scanner. Ask:
+        </p>
+        <blockquote>
+          Enable passive scanning, list the scanner checks, then run an
+          active scan against the most recently captured exchange and
+          show me any findings.
+        </blockquote>
+        <p class="muted">The harness should call, in order:</p>
+        <pre><code>scanner.passive_enable   { "enabled": true }
+scanner.list_checks      { }
+scanner.status           { }
+proxy.list_requests      { "limit": 1 }          // grab an exchange id
+scanner.active_scan      { "exchange_id": "&lt;id&gt;" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>passive_enable</code> → <code>enabled=true</code>;
+            <code>list_checks</code> → <code>passive</code> + <code>active</code>
+            arrays of <code>{id, severity, description}</code>;
+            <code>status</code> → <code>passive_enabled=true</code> with a
+            per-severity finding tally; <code>active_scan</code> →
+            <code>{jobs, finding_ids}</code> (a High-tier call — approves in
+            the GUI on Transport B).
+          </span>
+          <button class="primary" data-mark-done="mcp-scanner">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 11. Crawl & discovery ===================== -->
+      <section class="step" data-step="mcp-crawl">
+        <h2><span class="num">9</span> Crawler &amp; content discovery</h2>
+        <p class="muted">
+          Map the site automatically, then brute-force for unlinked
+          paths. Ask:
+        </p>
+        <blockquote>
+          Crawl <code>http://127.0.0.1:4000/</code> to depth 3, then run
+          a wordlist discovery for <code>admin</code>, <code>api</code>,
+          and <code>backup</code> with the <code>.php</code> and
+          <code>.bak</code> extensions. Show me what turned up.
+        </blockquote>
+        <pre><code>crawler.start   { "seeds": ["http://127.0.0.1:4000/"], "mode": "http", "max_depth": 3 }
+crawler.status  { "crawl_id": "&lt;id from crawler.start&gt;" }
+discovery.run   { "base": "http://127.0.0.1:4000/",
+                  "words": ["admin", "api", "backup"],
+                  "extensions": [".php", ".bak"], "mode": "path" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>crawler.start</code> → <code>{crawl_id,
+            requests_sent, pages_seen, nodes_found, nodes[]}</code> with
+            discovered links/forms; <code>crawler.status</code> echoes the
+            same crawl by id; <code>discovery.run</code> → <code>hits[]</code>,
+            each a <code>{url, method, via}</code> for a path that differs
+            from the 404 baseline. Both are High tier (network-heavy).
+          </span>
+          <button class="primary" data-mark-done="mcp-crawl">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 12. OAST / collaborator =================== -->
+      <section class="step" data-step="mcp-oast">
+        <h2><span class="num">10</span> Out-of-band testing — collaborator (OAST)</h2>
+        <p class="muted">
+          No public callback domain needed: the collaborator defaults to
+          a <b>LocalOnly</b> loopback so the flow is fully exercisable.
+          Ask:
+        </p>
+        <blockquote>
+          Put the collaborator in local mode, show its status, mint an
+          OAST payload for an SSRF check, then poll for any interactions.
+        </blockquote>
+        <pre><code>collaborator.configure         { "mode": "local" }
+collaborator.status            { }
+collaborator.generate_payload  { "rule_id": "ssrf", "path": "/fetch" }
+collaborator.poll              { }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>configure</code> / <code>status</code> →
+            <code>mode="local"</code>; <code>generate_payload</code> → a
+            unique <code>{cid, host, http_url, smtp_addr}</code> you could
+            paste into Repeater; <code>poll</code> → an
+            <code>interactions</code> array (empty until a payload actually
+            calls back).
+          </span>
+          <button class="primary" data-mark-done="mcp-oast">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 13. Live interception ===================== -->
+      <section class="step" data-step="mcp-intercept">
+        <h2><span class="num">11</span> Live interception — <code>intercept.*</code></h2>
+        <p class="muted">
+          Hold requests at the proxy and release them by hand. Turn
+          interception on, generate traffic (e.g. curl the test target
+          through the proxy), then inspect and forward. Ask:
+        </p>
+        <blockquote>
+          Turn on request interception. When something is queued, list
+          the pending items, show me the first one's bytes, then forward
+          it.
+        </blockquote>
+        <pre><code>intercept.set_enabled  { "enabled": true }
+intercept.list         { }
+intercept.get          { "id": "&lt;pending id&gt;" }
+intercept.forward      { "id": "&lt;pending id&gt;" }     // or intercept.drop { "id": … }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>set_enabled</code> →
+            <code>{enabled:true, pending:0}</code>; once a request is
+            queued, <code>list</code> → <code>items[]</code> with
+            <code>{id, method, host, path, direction}</code>;
+            <code>get</code> returns the raw bytes; <code>forward</code> →
+            <code>{forwarded:true}</code> and the held request completes.
+            (WebSocket frames use <code>intercept.ws_*</code>.)
+          </span>
+          <button class="primary" data-mark-done="mcp-intercept">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 14. Sequencer ============================= -->
+      <section class="step" data-step="mcp-sequencer">
+        <h2><span class="num">12</span> Token randomness — <code>sequencer</code></h2>
+        <p class="muted">
+          Assess how predictable a session token / CSRF value is. Collect
+          a sample (directly, or straight from an Intruder column) and
+          analyze. Ask:
+        </p>
+        <blockquote>
+          I'll paste ~40 captured session tokens. Analyze their
+          randomness and tell me the estimated entropy and whether they
+          pass the FIPS checks.
+        </blockquote>
+        <pre><code>sequencer.analyze               { "tokens_b64": ["&lt;b64 token&gt;", "…"] }
+// or pull the column from a finished Intruder attack:
+sequencer.collect_from_intruder { "attack_id": "&lt;id&gt;", "extract": "tok" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>analyze</code> → a <code>session</code> report
+            with <code>{n_tokens, total_bits, fips_tests[]}</code>;
+            <code>collect_from_intruder</code> → the
+            <code>tokens</code> array lifted from the named grep-extract
+            column. (At least ~100 bits of sample are required or
+            <code>analyze</code> errors — by design.)
+          </span>
+          <button class="primary" data-mark-done="mcp-sequencer">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 15. target.analyze ======================== -->
+      <section class="step" data-step="mcp-target">
+        <h2><span class="num">13</span> Attack-surface summary — <code>target.analyze</code></h2>
+        <p class="muted">
+          Roll up everything captured for a host into an at-a-glance map.
+          Ask:
+        </p>
+        <blockquote>
+          Summarize the attack surface for <code>127.0.0.1</code> — which
+          paths, parameters, and auth-looking endpoints have we seen?
+        </blockquote>
+        <pre><code>target.analyze  { "host": "127.0.0.1" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>{host, paths[], params[], auth_surfaces[]}</code>
+            — paths flagged <code>dynamic</code> when a query string
+            varies, parameters aggregated across requests, and
+            login/auth endpoints surfaced. Low tier (reads history only).
+          </span>
+          <button class="primary" data-mark-done="mcp-target">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 16. Findings workflow ===================== -->
+      <section class="step" data-step="mcp-findings">
+        <h2><span class="num">14</span> Findings — file, list, triage</h2>
+        <p class="muted">
+          Record a vulnerability, review the list, and move one through
+          its lifecycle. Ask:
+        </p>
+        <blockquote>
+          File a medium-severity "Missing X-Frame-Options" finding on
+          <code>http://127.0.0.1:4000/</code>, then list the open
+          findings, then mark it triaged.
+        </blockquote>
+        <pre><code>findings.create  { "rule_id": "missing-xfo", "name": "Missing X-Frame-Options",
+                   "severity": "medium", "confidence": "firm",
+                   "scheme": "http", "host": "127.0.0.1", "port": 4000,
+                   "path": "/", "detail": "No XFO/CSP frame-ancestors." }
+findings.list    { "min_severity": "low" }
+findings.get     { "id": "&lt;id&gt;" }
+findings.update  { "id": "&lt;id&gt;", "status": "triaged" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>create</code> → a finding <code>id</code>;
+            <code>list</code> → that row in <code>findings[]</code> with
+            its severity/confidence/status; <code>update</code> →
+            <code>{updated:true}</code> and a subsequent list shows
+            <code>status="triaged"</code>.
+          </span>
+          <button class="primary" data-mark-done="mcp-findings">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 17. Organizer ============================= -->
+      <section class="step" data-step="mcp-organizer">
+        <h2><span class="num">15</span> Triage queue — <code>organizer</code></h2>
+        <p class="muted">
+          Bookmark interesting exchanges/findings for follow-up. Ask:
+        </p>
+        <blockquote>
+          Flag the login exchange for a revisit with a note about the
+          token flow, then show me my follow-up list, then mark it done.
+        </blockquote>
+        <pre><code>organizer.add         { "kind": "exchange", "ref_id": "&lt;exchange id&gt;",
+                        "title": "Login token flow", "note": "revisit", "label": "high" }
+organizer.list        { }
+organizer.set_status  { "id": "&lt;item id&gt;", "status": "done" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>add</code> → an item <code>id</code>;
+            <code>list</code> → items newest-first, each
+            <code>{id, kind, title, note, label, status}</code> starting
+            at <code>status="todo"</code>; <code>set_status</code> flips
+            it to <code>done</code>. (<code>organizer.remove</code> deletes
+            one.)
+          </span>
+          <button class="primary" data-mark-done="mcp-organizer">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 18. Automation ============================ -->
+      <section class="step" data-step="mcp-automation">
+        <h2><span class="num">16</span> Automation — macros, session rules, rate limits</h2>
+        <p class="muted">
+          Capture a login as a replayable macro, bind it to a
+          session-handling rule, and set a polite rate cap. Ask:
+        </p>
+        <blockquote>
+          Record the login requests as a macro called "login", add a
+          session rule that re-runs it for the scanner on
+          <code>127.0.0.1</code>, and cap that host to 5 requests/second.
+        </blockquote>
+        <pre><code>macros.record       { "name": "login", "exchange_ids": ["&lt;id1&gt;", "&lt;id2&gt;"] }
+macros.list         { }
+macros.replay       { "macro_id": "&lt;id&gt;" }
+session_rules.set   { "name": "app-auth", "host_suffix": "127.0.0.1",
+                      "tools": ["scanner", "repeater"], "macro_id": "&lt;id&gt;" }
+session_rules.list  { }
+ratelimit.set       { "host": "127.0.0.1", "rate_per_sec": 5 }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>macros.record</code> → <code>{id, steps}</code>;
+            <code>macros.list</code> shows it with its
+            <code>step_count</code>; <code>macros.replay</code> →
+            <code>{cookies, vars}</code> (traffic went through the
+            scope-gated engine — High tier); <code>session_rules.set/list</code>
+            round-trip the bound tools + macro; <code>ratelimit.set</code> →
+            <code>{applied:true}</code>.
+          </span>
+          <button class="primary" data-mark-done="mcp-automation">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 19. Memory & docs ========================= -->
+      <section class="step" data-step="mcp-memory">
+        <h2><span class="num">17</span> Agent memory &amp; docs — <code>notes.*</code>, <code>docs.search</code></h2>
+        <p class="muted">
+          The harness can persist its own working notes across turns and
+          search the bundled Artemis docs. Ask:
+        </p>
+        <blockquote>
+          Remember that the admin panel lives at <code>/admin</code> and
+          needs a cookie. Later: what did you note about the admin panel?
+          Also, search the docs for how scope rules work.
+        </blockquote>
+        <pre><code>notes.remember  { "kind": "observation", "content": "admin panel at /admin needs a cookie" }
+notes.recall    { "query": "admin panel", "limit": 5 }
+docs.search     { "query": "scope rules", "limit": 5 }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>remember</code> → a note <code>id</code>;
+            <code>recall</code> → matching <code>items[]</code> with the
+            stored <code>content</code>; <code>docs.search</code> →
+            ranked <code>items[]</code> of
+            <code>{page, heading, anchor, snippet, score}</code> from the
+            docs index.
+          </span>
+          <button class="primary" data-mark-done="mcp-memory">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 20. PoC generators ======================== -->
+      <section class="step" data-step="mcp-poc">
+        <h2><span class="num">18</span> PoC generators — CSRF &amp; clickjacking</h2>
+        <p class="muted">
+          Turn a captured request into a self-contained exploit page.
+          Ask:
+        </p>
+        <blockquote>
+          Generate a CSRF PoC for a POST to
+          <code>http://127.0.0.1:4000/account/email</code> that submits
+          <code>email=attacker@evil.test</code>, and a clickjacking PoC
+          framing <code>http://127.0.0.1:4000/account</code>.
+        </blockquote>
+        <pre><code>csrf.generate_poc     { "method": "POST", "url": "http://127.0.0.1:4000/account/email",
+                        "headers": [["Content-Type","application/x-www-form-urlencoded"]],
+                        "body_b64": "&lt;base64 of email=attacker@evil.test&gt;" }
+clickbandit.generate  { "target_url": "http://127.0.0.1:4000/account",
+                        "bait_text": "You won!" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>csrf.generate_poc</code> → <code>{strategy, html}</code>
+            — an auto-submitting <code>&lt;form&gt;</code> for form bodies,
+            or a <code>fetch()</code> PoC (with a CORS <code>note</code>) for
+            JSON; <code>clickbandit.generate</code> → <code>html</code> with
+            the target in an <code>&lt;iframe&gt;</code> under the bait
+            overlay. Both Low tier (pure generation, no traffic).
+          </span>
+          <button class="primary" data-mark-done="mcp-poc">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ===================== 21. Workspace export/import =============== -->
+      <section class="step" data-step="mcp-workspace">
+        <h2><span class="num">19</span> Workspace export &amp; import</h2>
+        <p class="muted">
+          Snapshot the whole project (history, findings, blobs) to a
+          portable bundle and read it back. Ask:
+        </p>
+        <blockquote>
+          Export this workspace to <code>/tmp/run.artemis</code>, show me
+          the bundle manifest, then import it into
+          <code>/tmp/restored</code>.
+        </blockquote>
+        <pre><code>workspace.export    { "out_path": "/tmp/run.artemis", "label": "walkthrough", "include_audit": false }
+workspace.manifest  { "bundle_path": "/tmp/run.artemis" }
+workspace.import    { "bundle_path": "/tmp/run.artemis", "dest_dir": "/tmp/restored" }</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: <code>export</code> writes the file and returns a
+            manifest with <code>{format_version, db_bytes, blob_count,
+            blob_bytes}</code>; <code>manifest</code> reads those back
+            without importing; <code>import</code> rehydrates the project
+            into the dest dir. (Pass <code>passphrase</code> to encrypt.)
+          </span>
+          <button class="primary" data-mark-done="mcp-workspace">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================== 22. Audit trail =================== -->
+      <section class="step" data-step="mcp-8">
+        <h2><span class="num">20</span> Audit trail</h2>
+        <p class="muted">
+          Every call lands in the project's JSONL audit log.
+        </p>
+        <pre><code>wc -l ~/.local/share/artemis-mcp/artemis.audit.jsonl
+tail -5 ~/.local/share/artemis-mcp/artemis.audit.jsonl | jq .</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: at least one line per tool call you made above.
+            Each row carries <code>tool</code>, <code>client</code>
+            (your harness name/version), <code>outcome</code>, and a
+            blake3 digest of the args — <b>never</b> the args themselves,
+            so secrets in payloads stay off disk.
+          </span>
+          <button class="primary" data-mark-done="mcp-8">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================== 9. Harness swap ================== -->
+      <section class="step" data-step="mcp-9">
+        <h2><span class="num">21</span> Harness swap</h2>
+        <p class="muted">
+          Repeat steps 2–4 on a different harness. The stdio adapter
+          is harness-agnostic by design — any MCP-speaking client should
+          work identically.
+        </p>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the second harness also lists the same 73-tool stdio
+            catalogue and runs <code>decoder.transform</code> successfully with no
+            configuration differences beyond the one-line
+            <code>artemis</code> entry.
+          </span>
+          <button class="primary" data-mark-done="mcp-9">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- ============================ Done ============================== -->
+      <section class="step done-summary" data-step="done">
+        <h2><span class="num">✓</span> Result</h2>
+        <div id="result-summary" class="muted">
+          Click "mark verified" on each step above. Anything you don't
+          mark stays uncovered — please file an issue describing what
+          went wrong instead of re-marking.
+        </div>
+      </section>
+    </main>
+
+    <script src="/walkthrough-mcp-harness.js"></script>
+  </body>
+</html>

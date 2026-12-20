@@ -1,0 +1,22 @@
+# Artemis MCP extension for Goose (github.com/block/goose).
+# Merge this "extensions" entry into ~/.config/goose/config.yaml (macOS/Linux)
+# or %APPDATA%\Block\goose\config\config.yaml (Windows). You can also let
+# Goose write it for you: `goose configure` -> Add Extension -> Command-line
+# Extension (STDIO).
+# Format: Goose stdio extension; verify against
+# https://block.github.io/goose/docs/getting-started/using-extensions
+#
+# Goose also supports remote extensions (type: sse / streamable_http with a
+# `uri`); point that at the desktop app's http://127.0.0.1:<PORT>/mcp if you
+# use the HTTP transport. Check the docs for the current remote-extension keys.
+extensions:
+  artemis:
+    name: artemis
+    type: stdio
+    cmd: /path/to/quiver
+    args: []
+    envs:
+      ARTEMIS_LOG: warn
+      ARTEMIS_SCOPE_SUFFIXES: example.com
+    enabled: true
+    timeout: 300

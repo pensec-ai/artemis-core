@@ -1,0 +1,17 @@
+packages:
+  - "frontend/apps/*"
+  - "frontend/packages/*"
+
+minimumReleaseAge: 10080
+
+blockExoticSubdeps: true
+
+trustPolicy: "no-downgrade"
+
+strictDepBuilds: true
+
+# strictDepBuilds hard-fails the install on any dependency build script that
+# isn't explicitly approved here. esbuild (vite's native bundler) ships a
+# postinstall that compiles its platform binary and must be allowed.
+onlyBuiltDependencies:
+  - esbuild

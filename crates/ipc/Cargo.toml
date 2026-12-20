@@ -1,0 +1,65 @@
+[package]
+name = "artemis-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-tls-ca = { path = "../tls-ca" }
+artemis-scope = { path = "../scope" }
+artemis-history = { path = "../history" }
+artemis-proxy = { path = "../proxy" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-repeater = { path = "../repeater" }
+artemis-intruder = { path = "../intruder" }
+artemis-decoder = { path = "../decoder" }
+artemis-comparer = { path = "../comparer" }
+artemis-sequencer = { path = "../sequencer" }
+artemis-capability-bus = { path = "../capability-bus" }
+artemis-tools = { path = "../tools" }
+artemis-scanner = { path = "../scanner" }
+artemis-scanner-checks = { path = "../scanner-checks" }
+artemis-crawler = { path = "../crawler" }
+artemis-collaborator = { path = "../collaborator" }
+artemis-poc-gen = { path = "../poc-gen" }
+artemis-plugins-host = { path = "../plugins-host" }
+artemis-plugins-api = { path = "../plugins-api" }
+artemis-findings = { path = "../findings" }
+artemis-sessions = { path = "../sessions" }
+artemis-scheduler = { path = "../scheduler" }
+artemis-project = { path = "../project" }
+chrono = "0.4"
+artemis-mcp-server = { path = "../mcp-server" }
+artemis-audit = { path = "../audit" }
+artemis-agent = { path = "../agent" }
+
+base64 = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+dashmap = { workspace = true }
+blake3 = { workspace = true }
+rmcp = { workspace = true }
+axum = { workspace = true }
+
+tauri = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+tokio-util = { workspace = true }
+serde.workspace = true
+serde_json.workspace = true
+bytes.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+parking_lot.workspace = true
+arc-swap.workspace = true
+url.workspace = true
+time.workspace = true
+rustls.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+# The HTTP smoke test additionally needs the client-side streamable HTTP
+# transport, which isn't in the main workspace feature list.
+rmcp = { version = "3.5.1", features = ["client", "transport-streamable-http-client", "transport-streamable-http-client-reqwest", "transport-async-rw", "schemars"] }
+tempfile = { workspace = true }

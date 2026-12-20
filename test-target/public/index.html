@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Artemis test target</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <nav class="modes">
+      <a href="/" class="active">Free range testing</a>
+      <a href="/walkthrough">Guided testing</a>
+    </nav>
+    <header>
+      <h1>Artemis test target</h1>
+      <p class="muted">
+        Every button below fires a real HTTP request against this server. Open
+        Artemis on the side and watch the Proxy / Intercept / Repeater tabs.
+      </p>
+      <p class="muted">
+        Want a structured tour? Switch to
+        <a href="/walkthrough">Guided testing</a> for a 13-step verification of
+        every Part 1 feature.
+      </p>
+    </header>
+
+    <section>
+      <h2>Items (CRUD)</h2>
+      <p class="muted">
+        SQLite-backed. <code>POST</code> / <code>PUT</code> / <code>DELETE</code> all
+        return JSON describing the affected row. Re-load the page to see the
+        current list reflected in <code>GET /api/items</code>.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/items">GET /api/items</button>
+        <button data-fire="GET" data-url="/api/items/1">GET /api/items/1</button>
+        <button data-fire="POST" data-url="/api/items"
+                data-body='{"name":"gamma","value":"created from the page"}'>
+          POST /api/items
+        </button>
+        <button data-fire="PUT" data-url="/api/items/1"
+                data-body='{"name":"alpha","value":"updated via PUT"}'>
+          PUT /api/items/1
+        </button>
+        <button data-fire="PATCH" data-url="/api/items/2"
+                data-body='{"value":"patched via PATCH"}'>
+          PATCH /api/items/2
+        </button>
+        <button data-fire="DELETE" data-url="/api/items/2">DELETE /api/items/2</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Echo</h2>
+      <p class="muted">
+        Returns whatever you sent — useful for verifying intercept edits and
+        repeater modifications. Try modifying the request in Artemis Intercept
+        and watch the response field change.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/echo?hello=world&n=42">GET /api/echo</button>
+        <button data-fire="POST" data-url="/api/echo"
+                data-body='{"hello":"world","n":42,"nested":{"a":1,"b":[2,3]}}'>
+          POST /api/echo
+        </button>
+        <button data-fire="PUT" data-url="/api/echo" data-body='{"replaced":true}'>
+          PUT /api/echo
+        </button>
+        <button data-fire="DELETE" data-url="/api/echo">DELETE /api/echo</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Variable response</h2>
+      <p class="muted">
+        Pick a status / size / delay. The proxy status filter, the gzip
+        decoder, and the interceptor all benefit from a known shape.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/status/200">200</button>
+        <button data-fire="GET" data-url="/api/status/301">301</button>
+        <button data-fire="GET" data-url="/api/status/404">404</button>
+        <button data-fire="GET" data-url="/api/status/500">500</button>
+      </div>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/large/1">1 KB body</button>
+        <button data-fire="GET" data-url="/api/large/64">64 KB body</button>
+        <button data-fire="GET" data-url="/api/large/512">512 KB body (gzip)</button>
+        <button data-fire="GET" data-url="/api/delay/2000">delay 2s</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Auth-ish</h2>
+      <p class="muted">
+        Cookie-based. The cookie value is just whatever you log in as — try
+        editing it in the Interceptor before <code>GET /api/me</code> goes out.
+      </p>
+      <div class="row">
+        <input id="loginUser" placeholder="username" value="alice" />
+        <button id="login">POST /api/login</button>
+        <button data-fire="GET" data-url="/api/me">GET /api/me</button>
+        <button data-fire="POST" data-url="/api/logout">POST /api/logout</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Numeric auth (Intruder target)</h2>
+      <p class="muted">
+        Posts <code>{"authorization": N}</code> to <code>/api/auth</code>.
+        The server accepts <em>only</em> when <code>N === 85</code> and returns
+        a flag; every other value comes back <code>403</code>. Send this
+        request to the Intruder, mark the number as a position, attach a
+        numeric-range payload (e.g. 1–200), and watch a single 200 pop out
+        of a sea of 403s.
+      </p>
+      <div class="row">
+        <input id="authNumber" type="number" value="85" min="0" max="99999" />
+        <button id="auth">POST /api/auth</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Misc</h2>
+      <div class="row">
+        <button data-fire="GET" data-url="/redirect">GET /redirect (302 → /api/items)</button>
+        <button data-fire="GET" data-url="/set-cookie">GET /set-cookie</button>
+        <button id="auto">auto-fire 20 mixed requests</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Part 1 fixtures</h2>
+      <p class="muted">
+        Targets for response interception, match-and-replace, decoder, and
+        Alt-Svc stripping. Each row is a single, predictable request so you
+        can verify the proxy's behaviour by eye.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/secret">GET /api/secret (m&amp;r: redact <code>hunter2</code>)</button>
+        <button data-fire="GET" data-url="/api/jwt">GET /api/jwt (decoder: smart-decode JWT)</button>
+        <button data-fire="GET" data-url="/api/htmlentities">GET /api/htmlentities</button>
+        <button data-fire="GET" data-url="/api/altsvc">GET /api/altsvc (Alt-Svc: h3 — proxy strips)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Part 2 — Scanner fixtures</h2>
+      <p class="muted">
+        Deliberately-planted vulnerabilities (ground truth). Point Artemis'
+        <strong>Scanner</strong> at these — each one trips a known
+        <code>rule_id</code> (active + passive). Firing them by hand here seeds
+        them into the Proxy history so the scanner has something to audit.
+        The reflected payload is shown as text in the Result pane (it does not
+        execute on this page), so you can see the breakout survive unescaped.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/reflect?q=%3Csvg%2Fonload%3Dalert(1)%3E">
+          GET /api/reflect (reflected XSS — <code>xss.reflected</code>)
+        </button>
+        <button data-fire="GET" data-url="/api/user?id=1">
+          GET /api/user?id=1 (clean baseline)
+        </button>
+        <button data-fire="GET" data-url="/api/user?id=%27">
+          GET /api/user?id=' (error-based SQLi — <code>sqli.error_based</code>)
+        </button>
+      </div>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/boom">
+          GET /api/boom (stack trace + Server banner — <code>info.stack_trace</code> / <code>info.server_version</code>)
+        </button>
+        <button data-fire="GET" data-url="/api/no-sec-headers">
+          GET /api/no-sec-headers (missing CSP/XFO — <code>header.missing_*</code>)
+        </button>
+      </div>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/goto?url=https%3A%2F%2Fevil.example%2F">
+          GET /api/goto?url=https://evil.example/ (open redirect — <code>redirect.open</code>)
+        </button>
+        <button data-fire="GET" data-url="/api/goto?url=%2Fapi%2Fitems">
+          GET /api/goto?url=/api/items (benign redirect — visible in Result)
+        </button>
+      </div>
+      <p class="muted">
+        The open-redirect button sends a 302 to an off-site host; your browser
+        may fail to <em>follow</em> it (that is expected — nothing lives at
+        <code>evil.example</code>), but Artemis' Proxy/Scanner still captures the
+        attacker-controlled <code>Location</code> header.
+      </p>
+    </section>
+
+    <section>
+      <h2>Role / authz (IDOR + grep-extract)</h2>
+      <p class="muted">
+        <code>?u=</code> controls the role with no authorization check — any
+        name starting with <code>admin</code> is handed <code>role: admin</code>.
+        Each response also sets a per-request <code>Set-Cookie: session=…</code>
+        (a grep-extract target). Send one of these to the Repeater/Intruder and
+        walk the <code>u</code> parameter.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/role?u=admin">GET /api/role?u=admin (role=admin)</button>
+        <button data-fire="GET" data-url="/api/role?u=alice">GET /api/role?u=alice (role=user)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Sequencer (token analysis)</h2>
+      <p class="muted">
+        Two token streams for the <strong>Sequencer</strong>. Capture one of
+        these responses, send it to the Sequencer, and compare verdicts:
+        <code>/api/tokens</code> is <code>crypto.randomBytes</code> hex (should
+        land on <em>Pass</em>); <code>/api/weak-tokens</code> is sequential
+        <code>tok000000, tok000001, …</code> (near-zero entropy → <em>Fail</em>).
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/api/tokens?count=200&amp;bytes=16">
+          GET /api/tokens (strong — 200 hex tokens)
+        </button>
+        <button data-fire="GET" data-url="/api/weak-tokens?count=200">
+          GET /api/weak-tokens (weak — 200 sequential tokens)
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Crawler site (/site/*)</h2>
+      <p class="muted">
+        A tiny interlinked site for the <strong>Crawler</strong>. Open
+        <code>/site/</code> and let discovery walk the graph to every page.
+        The last button hits an unknown path that returns a <em>soft 404</em>
+        (HTTP 200 with a "not found" body) — the case a crawler must learn to
+        treat as missing despite the 200.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-url="/site/">GET /site/ (crawl root)</button>
+        <button data-fire="GET" data-url="/site/about">GET /site/about</button>
+        <button data-fire="GET" data-url="/site/products">GET /site/products</button>
+        <button data-fire="GET" data-url="/site/products/widget">GET /site/products/widget</button>
+        <button data-fire="GET" data-url="/site/contact">GET /site/contact</button>
+        <button data-fire="GET" data-url="/site/does-not-exist-xyz">GET /site/&lt;unknown&gt; (soft-404)</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Decoder / encoding (base64 gate)</h2>
+      <p class="muted">
+        <code>POST /api/secret-b64</code> base64-<em>decodes</em> the raw request
+        body and only returns the flag when it decodes to <code>open-sesame</code>.
+        Demo the Intruder's <code>base64_encode</code> payload processor: send the
+        word <code>open-sesame</code> as the payload with that processor attached.
+        The default value below is already base64(<code>open-sesame</code>) =
+        <code>b3Blbi1zZXNhbWU=</code>, sent as <code>text/plain</code>.
+      </p>
+      <div class="row">
+        <input id="secretB64Payload" value="b3Blbi1zZXNhbWU=" size="28" />
+        <button id="secret-b64">POST /api/secret-b64</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>WebSocket echo</h2>
+      <p class="muted">
+        Connect; the server immediately sends a <code>{"kind":"hello"}</code>
+        text frame, then echoes whatever you send back. Use this to exercise
+        the WS frame viewer + per-frame intercept.
+      </p>
+      <div class="row">
+        <button id="ws-connect">connect ws://.../ws-echo</button>
+        <input id="ws-text" placeholder="text frame…" value="ping" />
+        <button id="ws-send-text">send text</button>
+        <button id="ws-send-binary">send binary (16 random bytes)</button>
+        <button id="ws-burst">burst 25 frames</button>
+        <button id="ws-close">close</button>
+      </div>
+      <pre id="ws-out" class="muted">ws idle</pre>
+    </section>
+
+    <section>
+      <h2>HTTP/2 (TLS)</h2>
+      <p class="muted">
+        Hits the same routes over HTTPS with HTTP/2 ALPN. You'll need to
+        either (a) trust the test-target's self-signed cert once, or (b)
+        reach it through Artemis (in which case Artemis' own CA cert is
+        what the browser checks). Look for <code>protocol=h2</code> in the
+        Proxy-tab grid.
+      </p>
+      <div class="row">
+        <button data-fire="GET" data-h2 data-url="/api/items">h2 GET /api/items</button>
+        <button data-fire="GET" data-h2 data-url="/api/jwt">h2 GET /api/jwt</button>
+        <button data-fire="POST" data-h2 data-url="/api/echo"
+                data-body='{"hi":"h2"}'>h2 POST /api/echo</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Result</h2>
+      <pre id="out">click anything above…</pre>
+    </section>
+
+    <script src="/app.js"></script>
+    <script>
+      // One-off handler: /api/secret-b64 needs a text/plain body (the server
+      // base64-decodes the RAW bytes via express.text middleware). The generic
+      // app.js fire() always sends content-type: application/json, which the
+      // endpoint rejects with a 400 JSON-parse error — so this button posts the
+      // payload field verbatim as text/plain instead. Decoded body must equal
+      // "open-sesame" to get the 200 + flag.
+      (function () {
+        const out = document.getElementById("out");
+        const btn = document.getElementById("secret-b64");
+        const input = document.getElementById("secretB64Payload");
+        if (!btn) return;
+        btn.addEventListener("click", async () => {
+          const payload = (input && input.value) || "";
+          const t0 = performance.now();
+          try {
+            const r = await fetch("/api/secret-b64", {
+              method: "POST",
+              credentials: "include",
+              headers: { "content-type": "text/plain" },
+              body: payload,
+            });
+            const text = await r.text();
+            const ms = Math.round(performance.now() - t0);
+            const headerLines = [...r.headers.entries()]
+              .map(([k, v]) => `  ${k}: ${v}`)
+              .join("\n");
+            out.textContent =
+              `${r.status} ${r.statusText}  ${ms} ms\n` + headerLines + "\n\n" + text;
+          } catch (e) {
+            out.textContent = `request failed: ${e}`;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

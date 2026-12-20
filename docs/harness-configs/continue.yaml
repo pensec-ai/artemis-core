@@ -1,0 +1,24 @@
+# Artemis MCP server for Continue (continue.dev).
+# Two ways to install:
+#   * Global assistant: merge the "mcpServers" list into ~/.continue/config.yaml
+#   * Workspace block file: save as .continue/mcpServers/artemis.yaml and
+#     prefix it with the block header shown below.
+# Format: Continue mcpServers (a YAML list, not a map); verify against
+# https://docs.continue.dev/customize/deep-dives/mcp
+#
+# Continue also supports remote servers (type: streamable-http or sse with a
+# `url`) -- point that at the desktop app's http://127.0.0.1:<PORT>/mcp.
+#
+# --- workspace block file header (.continue/mcpServers/artemis.yaml) ---
+# name: Artemis
+# version: 0.0.1
+# schema: v1
+# -----------------------------------------------------------------------
+mcpServers:
+  - name: Artemis
+    type: stdio
+    command: /path/to/quiver
+    args: []
+    env:
+      ARTEMIS_LOG: warn
+      ARTEMIS_SCOPE_SUFFIXES: example.com

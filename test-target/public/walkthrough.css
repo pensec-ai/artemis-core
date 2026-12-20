@@ -1,0 +1,138 @@
+/* Walkthrough page — sits next to Artemis in a split-screen layout. */
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+
+section.step {
+  border: 1px solid var(--bg3);
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin: 16px 0;
+  background: var(--bg2);
+  transition: border-color 120ms;
+}
+
+section.step.done {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 6%, var(--bg2));
+}
+
+section.step h2 .num {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--bg3);
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 14px;
+  margin-right: 6px;
+}
+
+section.step.done h2 .num {
+  background: var(--ok);
+  color: #001;
+}
+
+ol.todo {
+  margin: 8px 0 12px 22px;
+  padding: 0;
+  font-size: 14px;
+}
+ol.todo li {
+  margin: 4px 0;
+}
+ol.todo code {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+button.primary {
+  background: var(--accent);
+  color: #001;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.primary:hover {
+  background: color-mix(in srgb, var(--accent) 80%, white);
+}
+
+button.inline {
+  font-size: 12px;
+  padding: 2px 6px;
+  margin: 0 2px;
+}
+
+.ok-hint {
+  color: var(--muted);
+  font-size: 12px;
+  border-left: 2px solid var(--bg3);
+  padding-left: 10px;
+  margin-left: 4px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.pill.res {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+}
+
+pre[data-out] {
+  margin-top: 8px;
+  max-height: 240px;
+  font-size: 11px;
+}
+
+.prereqs {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.prereqs .pre-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.prereqs .pre-status {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--bg3);
+  flex-shrink: 0;
+}
+.prereqs .pre-status.ok {
+  background: var(--ok);
+}
+.prereqs .pre-status.bad {
+  background: #ff6b6b;
+}
+.prereqs .pre-row .label {
+  flex: 1;
+}
+.prereqs .pre-row .detail {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.done-summary {
+  background: var(--bg);
+}

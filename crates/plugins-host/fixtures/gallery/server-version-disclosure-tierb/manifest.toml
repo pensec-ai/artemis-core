@@ -1,0 +1,18 @@
+id = "demo.server_version-tierb"
+name = "Server Version Disclosure (Tier B)"
+version = "0.1.0"
+tier = "subprocess"
+api = "1"
+entry = "plugin.mjs"
+
+[capabilities]
+register_checks = ["passive"]
+observe = true
+add_findings = true
+
+[egress]
+hosts = []
+
+[limits]
+wall_ms = 1000
+mem_mb = 32

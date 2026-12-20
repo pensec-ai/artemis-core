@@ -1,0 +1,27 @@
+[package]
+name = "artemis-scheduler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+# Pure-Rust 5-field cron parsing + next-time computation. Depends on
+# chrono, which is already in the lockfile.
+cron = "0.12"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+r2d2 = { workspace = true }
+r2d2_sqlite = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# Used only to open a migrated SQLite pool (v13) for the store round-trip
+# tests, matching the fixture in crates/collaborator/tests.
+artemis-history = { path = "../history" }

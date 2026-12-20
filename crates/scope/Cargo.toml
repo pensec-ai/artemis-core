@@ -1,0 +1,17 @@
+[package]
+name = "artemis-scope"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+aho-corasick.workspace = true
+regex.workspace = true
+arc-swap.workspace = true
+serde.workspace = true
+url.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

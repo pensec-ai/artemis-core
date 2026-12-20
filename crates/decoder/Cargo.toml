@@ -1,0 +1,23 @@
+[package]
+name = "artemis-decoder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+base64 = { workspace = true }
+hex = { workspace = true }
+percent-encoding = { workspace = true }
+html-escape = { workspace = true }
+flate2 = { workspace = true }
+brotli = { workspace = true }
+zstd = { workspace = true }
+jsonwebtoken = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+md-5 = { workspace = true }
+hmac = { workspace = true }
+blake3 = { workspace = true }

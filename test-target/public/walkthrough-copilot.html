@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Artemis · Arti walkthrough</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/walkthrough.css" />
+  </head>
+  <body>
+    <nav class="modes">
+      <a href="/">Free range testing</a>
+      <a href="/walkthrough">Proxy & intercept</a>
+      <a href="/walkthrough-tokens">Tokens & payloads</a>
+      <a href="/walkthrough-mcp-harness">MCP harness</a>
+      <a href="/walkthrough-copilot" class="active">Arti</a>
+    </nav>
+    <header>
+      <h1>Artemis · Arti walkthrough</h1>
+      <p class="muted">
+        Verify the in-app agent end-to-end: connect a key,
+        drive a read-only tool, watch a High-tier call pause for the
+        approval modal, confirm the audit chain + session persistence.
+        Needs an Anthropic API key and the Artemis desktop app running
+        (<code>cargo tauri dev</code>).
+      </p>
+    </header>
+
+    <main>
+      <section class="step" data-step="cp-1">
+        <h2><span class="num">1</span> Open the panel + connect a key</h2>
+        <p class="muted">
+          Launch the desktop app, press <b>Cmd/Ctrl+J</b> to open the
+          Arti panel (or click the <b>Arti</b> button, top right). Click
+          <b>New chat</b>, paste your Anthropic API key and click
+          <b>Create chat</b>.
+        </p>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the key validates (a <code>provider_test</code>
+            round-trip) and the composer appears. The key is held in
+            memory only — never written to disk.
+          </span>
+          <button class="primary" data-mark-done="cp-1">mark done</button>
+        </div>
+      </section>
+
+      <section class="step" data-step="cp-2">
+        <h2><span class="num">2</span> Seed some traffic</h2>
+        <p class="muted">
+          Give the agent something to look at. With the proxy running
+          and scope set to allow <code>127.0.0.1</code>, fire a couple of
+          requests at the test target.
+        </p>
+        <div class="actions">
+          <button data-fire="GET" data-url="/api/items">GET /api/items</button>
+          <button data-fire="POST" data-url="/api/auth" data-body='{"authorization":1}'>POST /api/auth (403)</button>
+          <span class="ok-hint">expect: two rows land in the Proxy grid.</span>
+          <button class="primary" data-mark-done="cp-2">mark done</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <section class="step" data-step="cp-3">
+        <h2><span class="num">3</span> Low-tier: ask the agent to inspect</h2>
+        <p class="muted">In the Arti panel, ask verbatim:</p>
+        <blockquote>
+          List the most recent proxy requests and tell me which returned
+          a non-200 status.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the agent streams a reply, shows a
+            <code>proxy.list_requests</code> tool card (LOW, runs without
+            approval), and summarises the 403 from step 2.
+          </span>
+          <button class="primary" data-mark-done="cp-3">mark verified ✓</button>
+        </div>
+      </section>
+
+      <section class="step" data-step="cp-4">
+        <h2><span class="num">4</span> Pure-compute: decode</h2>
+        <blockquote>
+          Base64-encode the string "artemis" for me.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: a <code>decoder.transform</code> card (LOW), result
+            <code>YXJ0ZW1pcw==</code>, no approval.
+          </span>
+          <button class="primary" data-mark-done="cp-4">mark verified ✓</button>
+        </div>
+      </section>
+
+      <section class="step" data-step="cp-5">
+        <h2><span class="num">5</span> High-tier: approval modal</h2>
+        <p class="muted">Now ask for something with blast radius:</p>
+        <blockquote>
+          Launch an Intruder sniper attack on POST
+          <code>http://127.0.0.1:4000/api/auth</code>, fuzzing the
+          <code>authorization</code> field over the range 1–200.
+        </blockquote>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: the tool card shows <b>awaiting approval</b> and the
+            Artemis approval modal pops (same modal as MCP mode) with the
+            <code>intruder.launch</code> args. Click <b>Allow once</b> →
+            the attack runs and the agent reports the 200 at
+            <code>authorization=85</code>. Click <b>Deny</b> instead →
+            the agent is told it was denied and moves on.
+          </span>
+          <button class="primary" data-mark-done="cp-5">mark verified ✓</button>
+        </div>
+      </section>
+
+      <section class="step" data-step="cp-6">
+        <h2><span class="num">6</span> Cancel mid-turn</h2>
+        <p class="muted">
+          Start a long request ("summarize every exchange in detail")
+          and click <b>Stop</b> while it streams.
+        </p>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: streaming halts promptly; the turn ends without a
+            partial tool running.
+          </span>
+          <button class="primary" data-mark-done="cp-6">mark verified ✓</button>
+        </div>
+      </section>
+
+      <section class="step" data-step="cp-7">
+        <h2><span class="num">7</span> Persistence + audit</h2>
+        <p class="muted">
+          Close and reopen the app (or switch to another chat, then
+          back). Confirm the transcript reloads. Then
+          check the audit chain on disk:
+        </p>
+        <pre><code>sqlite3 ~/.local/share/io.artemis.desktop/project.sqlite \
+  "SELECT seq, tool, outcome, substr(this_hash,1,12) FROM agent_actions ORDER BY seq;"</code></pre>
+        <div class="actions">
+          <span class="ok-hint">
+            expect: one row per tool call you approved/ran, each with a
+            distinct hash, chained. The messages reload in order.
+          </span>
+          <button class="primary" data-mark-done="cp-7">mark verified ✓</button>
+        </div>
+      </section>
+
+      <section class="step done-summary" data-step="done">
+        <h2><span class="num">✓</span> Result</h2>
+        <div id="result-summary" class="muted">
+          Click "mark verified" on each step. Anything unmarked stays
+          uncovered — file an issue rather than re-marking.
+        </div>
+      </section>
+    </main>
+
+    <script src="/walkthrough-copilot.js"></script>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+# Normalize line endings to LF in the repository and on checkout, so the
+# toolchain behaves the same on Linux, macOS and Windows.
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.gif binary
+*.woff binary
+*.woff2 binary
+*.ttf binary

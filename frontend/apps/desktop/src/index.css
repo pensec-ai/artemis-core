@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Wordmark typeface. The "Artemis" wordmark in the header is set in JetBrains
+   Mono to match the site and docs. It ships under its own family name (OFL,
+   see public/fonts/OFL.txt) so only the wordmark uses it and the rest of the
+   app keeps its system monospace. */
+@font-face {
+  font-family: "Artemis Wordmark";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-600.woff2") format("woff2");
+}
+
+/* Theme palette as RGB channel triples (so Tailwind opacity modifiers like
+   `bg-accent/20` keep working). Dark is the default on :root; the light theme
+   is applied by setting data-theme="light" on <html> (see ThemeToggle.tsx and
+   the inline pre-paint script in index.html). */
+:root {
+  --bg-0: 12 14 16;
+  --bg-1: 22 25 28;
+  --bg-2: 31 35 39;
+  --bg-3: 42 47 52;
+  --fg-0: 230 232 235;
+  --fg-1: 168 174 182;
+  --fg-2: 132 138 146;
+  --accent: 122 162 247;
+  --ok: 158 206 106;
+  --warn: 224 175 104;
+  --err: 247 118 142;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg-0: 246 247 249; /* app background */
+  --bg-1: 255 255 255; /* panels / cards */
+  --bg-2: 237 240 243; /* inputs / raised */
+  --bg-3: 214 219 225; /* borders / hover */
+  --fg-0: 23 26 30;    /* primary text */
+  --fg-1: 74 81 90;    /* secondary */
+  --fg-2: 96 103 112;  /* muted */
+  --accent: 44 104 221; /* blue, deepened for contrast on white */
+  --ok: 42 148 64;
+  --warn: 169 108 0;
+  --err: 209 54 73;
+  color-scheme: light;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: rgb(var(--bg-0));
+  color: rgb(var(--fg-0));
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  overflow: hidden;
+}
+
+::placeholder { color: rgb(var(--fg-2) / 0.75); opacity: 1; }
+
+:focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: -1px; }
+
+::selection { background: rgb(var(--accent)); color: rgb(var(--bg-0)); }
+
+/* Proxy history columns. A narrow pane drops the index, scheme and latency
+   columns so the URL stays readable. */
+.proxy-grid { container-type: inline-size; }
+.proxy-columns {
+  display: grid;
+  grid-template-columns: 36px 76px 56px 52px minmax(0, 1fr) 48px 52px 60px;
+}
+@container (max-width: 640px) {
+  .proxy-columns { grid-template-columns: 76px 56px minmax(0, 1fr) 48px 60px; }
+  .proxy-columns > [data-optional] { display: none; }
+}
+.proxy-origin { min-width: 10ch; }
+@container (max-width: 480px) {
+  .proxy-origin { min-width: 2ch; }
+}
+@container (max-width: 400px) {
+  .proxy-columns { grid-template-columns: 56px minmax(0, 1fr) 48px; }
+  .proxy-columns > [data-wide] { display: none; }
+}
+
+/* tighter scrollbars */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgb(var(--bg-0)); }
+::-webkit-scrollbar-thumb { background: rgb(var(--bg-3)); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--fg-2)); }

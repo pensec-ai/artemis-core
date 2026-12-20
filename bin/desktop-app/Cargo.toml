@@ -1,0 +1,42 @@
+[package]
+name = "artemis-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+default-run = "artemis-desktop"
+
+[lib]
+name = "artemis_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+path = "src/lib.rs"
+
+[[bin]]
+name = "artemis-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+artemis-core = { path = "../../crates/core" }
+artemis-ipc = { path = "../../crates/ipc" }
+artemis-tools = { path = "../../crates/tools" }
+artemis-capability-bus = { path = "../../crates/capability-bus" }
+artemis-audit = { path = "../../crates/audit" }
+artemis-tls-ca = { path = "../../crates/tls-ca" }
+artemis-history = { path = "../../crates/history" }
+
+tauri = { workspace = true }
+tauri-plugin-dialog = "2.7"
+tauri-plugin-opener = "2.5"
+url.workspace = true
+tokio = { workspace = true, features = ["full"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+parking_lot.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSUserDefaults"] }

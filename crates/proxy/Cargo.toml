@@ -1,0 +1,52 @@
+[package]
+name = "artemis-proxy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-tls-ca = { path = "../tls-ca" }
+artemis-scope = { path = "../scope" }
+artemis-history = { path = "../history" }
+
+tokio = { workspace = true, features = ["full"] }
+tokio-rustls.workspace = true
+tokio-util.workspace = true
+hyper = { workspace = true, features = ["server", "client", "http1", "http2"] }
+hyper-util = { workspace = true, features = ["tokio", "server-auto", "client-legacy", "http1", "http2"] }
+h2 = { workspace = true }
+http.workspace = true
+http-body.workspace = true
+http-body-util.workspace = true
+httparse.workspace = true
+base64.workspace = true
+rustls.workspace = true
+bytes.workspace = true
+futures.workspace = true
+async-trait.workspace = true
+parking_lot.workspace = true
+arc-swap.workspace = true
+regex = { workspace = true }
+aho-corasick = { workspace = true }
+tokio-tungstenite = { workspace = true }
+hyper-tungstenite = { workspace = true }
+
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile = { workspace = true }
+uuid = { workspace = true }
+flate2 = "1.0"
+tokio-tungstenite = { workspace = true }
+futures = { workspace = true }
+h2 = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true }
+rcgen = { workspace = true }

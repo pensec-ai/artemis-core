@@ -1,0 +1,16 @@
+id = "demo.reverse-tierb"
+name = "Reverse Echo (Tier B)"
+version = "0.1.0"
+tier = "subprocess"
+api = "1"
+entry = "plugin.mjs"
+
+[capabilities]
+register_tools = true
+
+[egress]
+hosts = []
+
+[limits]
+wall_ms = 1000
+mem_mb = 32

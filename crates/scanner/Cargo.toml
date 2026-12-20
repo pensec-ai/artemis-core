@@ -1,0 +1,38 @@
+[package]
+name = "artemis-scanner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+# Findings model (the scanner's output type).
+artemis-findings = { path = "../findings" }
+# Engine handles the drivers wire into.
+artemis-core = { path = "../core" }
+artemis-history = { path = "../history" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-scope = { path = "../scope" }
+# OAST collaborator: minting payloads, correlating callbacks, persisting
+# payloads + interactions. Wired into the active scanner (ActiveCtx::oast_arm
+# + the deferred correlation pass). collaborator does not depend on scanner,
+# so this adds no cycle.
+artemis-collaborator = { path = "../collaborator" }
+
+async-trait = { workspace = true }
+bytes = { workspace = true }
+httparse = "1"
+url = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+tempfile = { workspace = true }

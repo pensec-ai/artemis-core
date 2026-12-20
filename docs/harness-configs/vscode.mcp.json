@@ -1,0 +1,24 @@
+// Artemis MCP config for VS Code native MCP (GitHub Copilot agent mode).
+// Place at .vscode/mcp.json in your workspace -- note the top-level "servers"
+// key (not "mcpServers"). For a user-level server shared across all
+// workspaces, nest this under an "mcp": { "servers": { ... } } block in
+// settings.json instead. VS Code accepts JSONC, so these // comments are fine.
+// Format: https://code.visualstudio.com/docs/copilot/reference/mcp-configuration
+// (verify against current docs).
+//
+// Streamable HTTP alternative (desktop app running): replace the "artemis"
+// entry with an http server:
+//   "artemis": { "type": "http", "url": "http://127.0.0.1:<PORT>/mcp" }
+{
+  "servers": {
+    "artemis": {
+      "type": "stdio",
+      "command": "/path/to/quiver",
+      "args": [],
+      "env": {
+        "ARTEMIS_LOG": "warn",
+        "ARTEMIS_SCOPE_SUFFIXES": "example.com"
+      }
+    }
+  }
+}

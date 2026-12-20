@@ -1,0 +1,5 @@
+# Pin the toolchain so local dev and CI agree (and a new `stable` can't quietly
+# introduce clippy lints that fail the -D warnings gate). Bump deliberately.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]

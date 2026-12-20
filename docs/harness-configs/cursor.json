@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "artemis": {
+      "command": "quiver",
+      "args": [],
+      "env": {
+        "ARTEMIS_LOG": "warn"
+      }
+    }
+  }
+}

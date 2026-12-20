@@ -1,0 +1,26 @@
+[package]
+name = "artemis-project"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+artemis-history = { path = "../history" }
+rusqlite.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+toml = "0.8"
+anyhow.workspace = true
+flate2.workspace = true
+blake3.workspace = true
+tracing.workspace = true
+# Optional passphrase encryption of the export bundle.
+chacha20poly1305 = "0.10"
+argon2 = "0.5"
+getrandom = "0.2"
+
+[dev-dependencies]
+bytes = { workspace = true }
+tempfile = { workspace = true }

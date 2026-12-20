@@ -1,0 +1,50 @@
+[package]
+name = "artemis-plugins-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+# The bus the host registers plugin tools into. The host is GENERIC over the
+# registry context `Ctx` so it never names `AppDeps` — depending on
+# `artemis-tools` (which defines AppDeps) would create a cycle, since AppDeps
+# will later hold the PluginHost.
+artemis-capability-bus = { path = "../capability-bus" }
+# Stable guest-facing types (manifest + JSON-RPC protocol).
+artemis-plugins-api = { path = "../plugins-api" }
+# The Finding type, for routing a guest's `add_finding` to HostServices.
+artemis-findings = { path = "../findings" }
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+async-trait = { workspace = true }
+rquickjs = { version = "0.9", features = ["loader"] }
+# Strips the Windows `\\?\` verbatim prefix that `fs::canonicalize` adds, so a
+# resolved plugin entry is a path external interpreters (e.g. Node) can run.
+dunce = "1"
+# Tier C (WASM) runtime — a pure-Rust interpreter (no Cranelift/JIT). Always
+# compiled: WASM plugins are a first-class, shipping capability, so there is no
+# feature gate and no refusing stub (every build loads `tier = "wasm"` plugins).
+# Chosen over `wasmtime` for a locked-down plugin sandbox: no JIT codegen
+# (smaller attack surface + far lighter compile/binary cost), and a
+# deny-by-default import surface — a guest can reach nothing but the host
+# functions we explicitly wire into the Linker (no WASI, no ambient
+# filesystem/network/clock).
+wasmi = { version = "0.31" }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time", "process", "io-util", "sync", "net"] }
+anyhow = { workspace = true }
+# For a native (non-plugin) `ToolHandler` used to prove unload removes only the
+# plugin's own tools.
+schemars = { workspace = true }
+# Compile the Tier C test fixture (`.wat` → `.wasm`) at test time, so the WASM
+# tests need no external toolchain. Dev-only: it never ships in the library.
+wat = "1"
+# Encode/decode raw HTTP for the plugin conformance test.
+base64 = { workspace = true }

@@ -1,0 +1,16 @@
+metadata:
+    language: v1-beta
+    name: "Missing X-Frame-Options header"
+    description: "Passive-style check: reports when a response omits the X-Frame-Options header, leaving the page open to clickjacking."
+    author: "Artemis"
+    tags: "passive", "security-misconfiguration", "clickjacking"
+
+given response then
+    # the baseline response is available as `latest` (== `base`) without an extra send
+    if not({latest.response.headers} matches "(?i)x-frame-options") then
+        report issue:
+            severity: low
+            confidence: certain
+            detail: "The response does not set the X-Frame-Options header, so the page can be framed by any origin. This enables clickjacking attacks."
+            remediation: "Send `X-Frame-Options: DENY` (or `SAMEORIGIN`), or a restrictive `Content-Security-Policy: frame-ancestors` directive."
+    end if

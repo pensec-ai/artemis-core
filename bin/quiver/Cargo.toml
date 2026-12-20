@@ -1,0 +1,49 @@
+[package]
+name = "quiver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "quiver"
+path = "src/main.rs"
+
+[dependencies]
+# Bus + audit + MCP adapter
+artemis-capability-bus = { path = "../../crates/capability-bus" }
+artemis-audit = { path = "../../crates/audit" }
+artemis-mcp-server = { path = "../../crates/mcp-server" }
+artemis-tools = { path = "../../crates/tools" }
+
+# Engines (same set the desktop app assembles into Artemis)
+artemis-core = { path = "../../crates/core" }
+artemis-tls-ca = { path = "../../crates/tls-ca" }
+artemis-scope = { path = "../../crates/scope" }
+artemis-history = { path = "../../crates/history" }
+artemis-scanner = { path = "../../crates/scanner" }
+artemis-scanner-checks = { path = "../../crates/scanner-checks" }
+artemis-crawler = { path = "../../crates/crawler" }
+artemis-collaborator = { path = "../../crates/collaborator" }
+artemis-sessions = { path = "../../crates/sessions" }
+artemis-scheduler = { path = "../../crates/scheduler" }
+artemis-proxy = { path = "../../crates/proxy" }
+artemis-sendengine = { path = "../../crates/sendengine" }
+artemis-repeater = { path = "../../crates/repeater" }
+artemis-intruder = { path = "../../crates/intruder" }
+
+anyhow = { workspace = true }
+parking_lot = { workspace = true }
+rustls = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+# the subprocess smoke test needs the transport-child-process feature on
+# top of what the workspace table gates on.
+rmcp = { version = "3.5.1", features = ["client", "transport-child-process", "transport-async-rw", "schemars"] }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }

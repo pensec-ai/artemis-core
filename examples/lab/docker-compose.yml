@@ -1,0 +1,35 @@
+# Artemis Core — local test-target LAB (throwaway, insecure by design).
+#
+# One command to bring up the deliberately-vulnerable lab you point Artemis at:
+# a free-range playground plus a guided walkthrough, over HTTP/HTTPS/h2 with a
+# WebSocket echo.
+#
+#   docker compose up --build        # build + start the lab
+#   # open http://localhost:4000/              (free-range playground)
+#   # open http://localhost:4000/walkthrough.html  (guided tour)
+#   docker compose down               # stop and remove
+#
+# Then point Artemis Core's proxy at http://localhost:4000 (see README.md), or
+# drive the Quiver MCP server against it (see ../quiver-playground/).
+#
+# DO NOT expose this to the internet. Every endpoint is intentionally weak.
+
+services:
+  lab:
+    build:
+      context: ../../test-target      # the test-target/ dir is a self-contained build context
+      dockerfile: Dockerfile
+    image: artemis-lab:latest
+    restart: unless-stopped
+    # Published on loopback only — this target is vulnerable on purpose.
+    ports:
+      - "127.0.0.1:4000:4000"         # HTTP + WebSocket echo (ws://localhost:4000/ws-echo)
+      - "127.0.0.1:4443:4443"         # HTTPS/h1 (self-signed) + wss
+      - "127.0.0.1:4444:4444"         # HTTPS/h2 (self-signed)
+    # Quick liveness check against the HTTP playground.
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:4000/api/items',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

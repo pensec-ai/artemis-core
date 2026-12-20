@@ -1,0 +1,31 @@
+[package]
+name = "artemis-sendengine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-tls-ca = { path = "../tls-ca" }
+artemis-scope = { path = "../scope" }
+
+tokio = { workspace = true, features = ["full"] }
+tokio-rustls.workspace = true
+rustls.workspace = true
+bytes.workspace = true
+httparse.workspace = true
+http.workspace = true
+
+anyhow.workspace = true
+async-trait = { workspace = true }
+thiserror.workspace = true
+tracing.workspace = true
+serde.workspace = true
+dashmap = { workspace = true }
+parking_lot = { workspace = true }
+uuid = { workspace = true }
+url.workspace = true
+time.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

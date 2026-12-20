@@ -1,0 +1,62 @@
+# cargo-deny configuration. Run locally with `cargo deny check`.
+# In CI this runs as an advisory (non-blocking) gate; tighten over time.
+
+[advisories]
+version = 2
+yanked = "warn"
+# Only fail on *unmaintained* crates we depend on directly; deep-transitive
+# unmaintained crates pulled by tauri/scraper/etc. (fxhash, paste,
+# proc-macro-error, rustls-pemfile, unic-*) are out of our control and clear
+# when those upstreams move. Actual *vulnerabilities* are still denied.
+unmaintained = "workspace"
+# RUSTSEC ids ignored only after review (keep a note + link per entry).
+ignore = [
+    # quick-xml DoS (quadratic attr check / unbounded namespace alloc). Our
+    # only quick-xml is transitive via `plist` → `tauri`, used to parse our
+    # OWN build-time Info.plist/bundle config — never attacker-controlled XML,
+    # so the DoS is not reachable. Clears when Tauri bumps plist to
+    # quick-xml >= 0.41. https://rustsec.org/advisories/RUSTSEC-2026-0194
+    "RUSTSEC-2026-0194",
+    "RUSTSEC-2026-0195",
+    # rustls-pemfile unmaintained (not vulnerable) — a trivial PEM parser,
+    # superseded by rustls-pki-types' pem support. Low risk; migration is a
+    # tracked follow-up. https://rustsec.org/advisories/RUSTSEC-2025-0134
+    "RUSTSEC-2025-0134",
+    # chrono flagged unmaintained (not a vulnerability) — no safe upgrade is
+    # published. We use it only for local timestamp formatting, not for
+    # parsing attacker-controlled input. Migrating to jiff/time is a tracked
+    # follow-up. https://rustsec.org/advisories/RUSTSEC-2026-0543
+    "RUSTSEC-2026-0543",
+]
+
+[licenses]
+version = 2
+# Permissive licenses acceptable for an OSS release. Extend deliberately.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-DFS-2016",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "MPL-2.0",
+    "BSL-1.0",
+    "OpenSSL",
+    # Mozilla's trusted-root data (webpki-roots), pulled transitively via
+    # reqwest/rustls. A permissive data license — fine for an OSS redistribution.
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+# Tauri and rmcp pull their own schemars major; don't fail the build on it.
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

@@ -1,0 +1,37 @@
+[package]
+name = "artemis-scanner-checks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+artemis-scanner = { path = "../scanner" }
+async-trait = { workspace = true }
+bytes = { workspace = true }
+regex = { workspace = true }
+# JWT flaw check: base64url decode/encode + HMAC-SHA re-signing, plus JSON for
+# header/claims parsing. GraphQL introspection parses a JSON response body.
+base64 = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+flate2.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+http-body-util = { workspace = true }
+rustls = { workspace = true }
+artemis-scope = { path = "../scope" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-history = { path = "../history" }
+artemis-collaborator = { path = "../collaborator" }
+tempfile = { workspace = true }
+# The JWT integration test mints HS256 tokens to exercise jwt.flaws end to end.
+base64 = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+serde_json = { workspace = true }

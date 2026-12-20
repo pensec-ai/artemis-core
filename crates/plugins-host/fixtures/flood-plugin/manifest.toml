@@ -1,0 +1,14 @@
+id = "artemis.flood"
+name = "Flood Plugin"
+version = "0.1.0"
+tier = "subprocess"
+api = "1"
+entry = "plugin.js"
+
+[capabilities]
+# Allowed to call this one host tool; the flood fires many concurrent
+# call_tool requests at it to exercise the host's in-flight concurrency cap.
+call_tools = ["slow.op"]
+
+[egress]
+hosts = []

@@ -1,0 +1,60 @@
+[package]
+name = "artemis-crawler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = []
+# Tier-2 headless-browser crawler. OFF by default: pulls in chromiumoxide
+# (a heavy, CDP-over-WebSocket dependency). See src/browser.rs for the plan.
+# Enabling it only compiles the driver; it never downloads a browser — the
+# Chromium binary must already exist (ARTEMIS_CHROMIUM / a Playwright install).
+browser = ["dep:chromiumoxide", "dep:futures"]
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-scope = { path = "../scope" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-history = { path = "../history" }
+
+tokio = { workspace = true, features = ["sync", "rt", "time", "macros"] }
+parking_lot.workspace = true
+bytes.workspace = true
+url.workspace = true
+# HTML parsing. Pinned to 0.20 — a recent stable that reuses the
+# html5ever 0.29 / markup5ever 0.14 stack already resolved in the workspace
+# lockfile, so adding the crawler drags in no second copy of html5ever.
+scraper = "=0.20.0"
+httparse.workspace = true
+anyhow.workspace = true
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing.workspace = true
+uuid.workspace = true
+time.workspace = true
+r2d2.workspace = true
+r2d2_sqlite.workspace = true
+rusqlite.workspace = true
+rand.workspace = true
+
+# --- browser feature only (optional, off by default) ---------------------
+# chromiumoxide drives headless Chromium over the Chrome DevTools Protocol
+# (it is tokio-based already — there is no runtime feature to pick). We keep
+# default-features = false so its `fetcher` feature stays off (nothing is ever
+# downloaded at build time) and so no rustls/aws-lc TLS stack is dragged in:
+# the CDP control channel is a plain `ws://127.0.0.1` socket. The Chromium
+# binary must already exist (ARTEMIS_CHROMIUM / a Playwright install).
+chromiumoxide = { version = "0.9", default-features = false, optional = true }
+# futures::StreamExt drives chromiumoxide's connection handler and CDP event
+# streams. Already in the workspace; optional here so default builds skip it.
+futures = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+http-body-util = { workspace = true }
+tempfile = { workspace = true }

@@ -1,0 +1,22 @@
+[package]
+name = "artemis-headless"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "artemis-headless"
+path = "src/main.rs"
+
+[dependencies]
+artemis-core = { path = "../../crates/core" }
+artemis-tls-ca = { path = "../../crates/tls-ca" }
+artemis-scope = { path = "../../crates/scope" }
+artemis-history = { path = "../../crates/history" }
+artemis-proxy = { path = "../../crates/proxy" }
+
+tokio = { workspace = true, features = ["full"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true
+rustls.workspace = true

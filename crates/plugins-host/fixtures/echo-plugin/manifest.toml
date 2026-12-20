@@ -1,0 +1,12 @@
+id = "artemis.echo"
+name = "Echo Plugin"
+version = "0.1.0"
+tier = "subprocess"
+api = "1"
+entry = "plugin.js"
+
+[capabilities]
+register_tools = true
+
+[egress]
+hosts = []

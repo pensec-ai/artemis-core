@@ -1,0 +1,140 @@
+/* Boring dark sheet so the test page is comfortable to leave open next to
+   Artemis. Nothing here is load-bearing — feel free to nuke it. */
+:root {
+  --bg: #0c0e10;
+  --bg2: #16191c;
+  --bg3: #2a2f34;
+  --fg: #e6e8eb;
+  --muted: #6b7077;
+  --accent: #7aa2f7;
+  --ok: #9ece6a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+header,
+section {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 24px;
+}
+
+header {
+  border-bottom: 1px solid var(--bg3);
+}
+
+/* Top-of-page mode switcher: "Free range" (this exerciser) vs "Guided"
+   (the walkthrough). Both pages render the same nav so the link to the
+   other mode is always one click away. The previous in-prose link in
+   the header was easy to miss. */
+nav.modes {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--bg3);
+  background: var(--bg2);
+}
+
+nav.modes a {
+  padding: 10px 16px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 13px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+nav.modes a:hover {
+  color: var(--fg);
+}
+
+nav.modes a.active {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+  background: var(--bg);
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+p.muted,
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+button,
+input {
+  background: var(--bg2);
+  color: var(--fg);
+  border: 1px solid var(--bg3);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--bg3);
+}
+
+input {
+  cursor: text;
+  min-width: 140px;
+}
+
+code {
+  background: var(--bg2);
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+pre {
+  background: var(--bg2);
+  border: 1px solid var(--bg3);
+  border-radius: 4px;
+  padding: 12px;
+  font-size: 12px;
+  font-family: "JetBrains Mono", Consolas, Menlo, monospace;
+  overflow: auto;
+  max-height: 400px;
+  margin: 8px 0 24px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

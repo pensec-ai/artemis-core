@@ -1,0 +1,24 @@
+metadata:
+    language: v1-beta
+    name: "Reflected input value"
+    description: "Appends a unique marker to each insertion point and reports if it is reflected unencoded in the response."
+    author: "Artemis"
+    tags: "reflection", "xss"
+
+define:
+    marker = `art{random_str(6)}zz`
+
+given insertion point then
+    # only worth probing if the marker isn't already present in the base response
+    if not({marker} in {base.response}) then
+        send payload:
+            appending: {marker}
+
+        if {marker} in {latest.response} then
+            report issue:
+                severity: low
+                confidence: firm
+                detail: `The value injected at this insertion point was reflected verbatim in the response. Reflected input is a prerequisite for cross-site scripting; verify the value is contextually encoded on output.`
+                remediation: "Contextually encode user input on output (HTML, attribute, JS, or URL encoding as appropriate)."
+        end if
+    end if

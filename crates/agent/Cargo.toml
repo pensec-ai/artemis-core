@@ -1,0 +1,56 @@
+[package]
+name = "artemis-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-capability-bus = { path = "../capability-bus" }
+artemis-tools = { path = "../tools" }
+artemis-audit = { path = "../audit" }
+# Reuse the SSRF IP denylist (`ssrf::ip_is_blocked`) so provider egress
+# validation shares one source of truth with the send engine's chokepoint.
+artemis-sendengine = { path = "../sendengine" }
+
+async-trait = { workspace = true }
+base64 = { workspace = true }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true }
+blake3 = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+async-stream = "0.3"
+url = { workspace = true }
+dashmap = { workspace = true }
+# API keys are held in a Zeroizing<String> so they are wiped on drop and
+# never land in a plain String that a derived Debug could leak.
+zeroize = "1.8"
+
+[dev-dependencies]
+tokio = { workspace = true }
+anyhow = { workspace = true }
+# For building a real AppDeps in the loop tests.
+artemis-history = { path = "../history" }
+artemis-scanner = { path = "../scanner" }
+artemis-crawler = { path = "../crawler" }
+artemis-collaborator = { path = "../collaborator" }
+artemis-sessions = { path = "../sessions" }
+artemis-scheduler = { path = "../scheduler" }
+artemis-proxy = { path = "../proxy" }
+artemis-scope = { path = "../scope" }
+artemis-repeater = { path = "../repeater" }
+artemis-intruder = { path = "../intruder" }
+artemis-tls-ca = { path = "../tls-ca" }
+artemis-core = { path = "../core" }
+parking_lot = { workspace = true }
+rustls = { workspace = true }
+tempfile = { workspace = true }

@@ -1,0 +1,64 @@
+[package]
+name = "artemis-tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+# Bus
+artemis-capability-bus = { path = "../capability-bus" }
+
+# Engines (what the ten tools wrap)
+artemis-core = { path = "../core" }
+artemis-history = { path = "../history" }
+artemis-poc-gen = { path = "../poc-gen" }
+artemis-findings = { path = "../findings" }
+artemis-scanner = { path = "../scanner" }
+# Product builds ship the tier-2 headless/JS crawl on. The crawler keeps it off
+# by default (lean standalone builds); the tool catalogue that every product
+# surface assembles turns it on here, so the feature flows to all binaries
+# (quiver, headless, and the desktop app via ipc) without per-binary wiring.
+# (browser crawl needs a Chromium binary at runtime via ARTEMIS_CHROMIUM / a
+# Playwright install.) The WASM plugin tier needs no such flag — it is always
+# compiled into artemis-plugins-host.
+artemis-crawler = { path = "../crawler", features = ["browser"] }
+artemis-collaborator = { path = "../collaborator" }
+artemis-plugins-host = { path = "../plugins-host" }
+artemis-plugins-api = { path = "../plugins-api" }
+artemis-sessions = { path = "../sessions" }
+artemis-scheduler = { path = "../scheduler" }
+artemis-scope = { path = "../scope" }
+artemis-proxy = { path = "../proxy" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-repeater = { path = "../repeater" }
+artemis-intruder = { path = "../intruder" }
+artemis-decoder = { path = "../decoder" }
+artemis-comparer = { path = "../comparer" }
+artemis-sequencer = { path = "../sequencer" }
+artemis-project = { path = "../project" }
+artemis-tls-ca = { path = "../tls-ca" }
+
+# Shared bits
+async-trait = { workspace = true }
+bytes = { workspace = true }
+parking_lot = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+url = { workspace = true }
+tokio-util = { workspace = true }
+base64 = { workspace = true }
+uuid = { workspace = true }
+include_dir = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+rustls = { workspace = true }
+rusqlite = { workspace = true }
+bytes = { workspace = true }
+uuid = { workspace = true }

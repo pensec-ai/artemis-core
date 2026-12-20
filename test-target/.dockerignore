@@ -1,0 +1,8 @@
+# Keep the image self-contained and reproducible: the container installs its own
+# deps and generates its own TLS cert on boot.
+node_modules
+.cache
+npm-debug.log
+*.log
+Dockerfile
+.dockerignore

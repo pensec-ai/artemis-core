@@ -1,0 +1,230 @@
+# Top-level test workflow. Runs on every push + PR. Three independent jobs:
+#
+#   * rust:       unit + integration tests for every crate that doesn't
+#                 transitively need Tauri/GTK. The full Tauri build is in a
+#                 separate (slower) job per OS.
+#   * frontend:   tsc -b on the React/desktop app. Catches type drift in
+#                 ipc.ts vs. the Rust command surface.
+#   * test-target: spin up the test-target server + run its self-test.
+#                 Exists so misconfigured fixtures don't masquerade as
+#                 proxy bugs in the rust integration suite.
+#
+# The full walkthrough is *not* automated here; it's manual by design.
+# CI runs everything that machine-verifies.
+
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: cargo test (linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_TERM_COLOR: always
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: install rust toolchain
+        uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test (workspace, sans Tauri crates)
+        run: ./scripts/run-tests.sh rust
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+      - name: clippy (workspace, sans Tauri crates)
+        run: |
+          cargo clippy --workspace \
+            --exclude artemis-ipc \
+            --exclude artemis-desktop \
+            --all-targets -- -D warnings
+
+  frontend:
+    name: pnpm tsc
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install pnpm
+        run: npm i -g pnpm@10.28.0
+      - name: install frontend deps
+        run: pnpm install --frozen-lockfile=false
+      - name: tsc -b
+        run: |
+          cd frontend/apps/desktop
+          pnpm exec tsc -b --force
+
+  # Vitest component/integration suite for the desktop GUI. Renders the real
+  # views against a mocked Tauri IPC boundary (jsdom), covering all 18 views.
+  # Mirrors the `frontend` job's pnpm + node setup.
+  frontend-tests:
+    name: pnpm vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install pnpm
+        run: npm i -g pnpm@10.28.0
+      - name: install frontend deps
+        run: pnpm install --frozen-lockfile=false
+      - name: vitest run
+        run: |
+          cd frontend/apps/desktop
+          pnpm test
+
+  test-target:
+    name: test-target smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install pnpm
+        run: npm i -g pnpm@10.28.0
+      - name: install
+        run: |
+          cd test-target
+          pnpm install --ignore-workspace --frozen-lockfile=false
+      - name: start server in background + run smoke
+        run: |
+          cd test-target
+          pnpm start &
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/api/items >/dev/null; then break; fi
+            sleep 0.5
+          done
+          pnpm smoke
+
+  # Boot the REAL desktop binary under a virtual display. Catches panics that
+  # only happen at app startup (e.g. spawning on a runtime that isn't set up in
+  # Tauri's sync `setup` hook) — things unit tests and the mocked GUI harness
+  # can't reach. Does not assert pixels (WebKit under Xvfb renders headless);
+  # it asserts the process boots and stays alive without panicking.
+  desktop-boot:
+    name: desktop boot smoke (linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: install pnpm
+        run: npm i -g pnpm@10.28.0
+      - name: linux system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev pkg-config xvfb
+      - name: install frontend deps
+        run: pnpm install --frozen-lockfile=false
+      - name: build frontend dist + desktop binary
+        run: |
+          pnpm run build
+          cargo build -p artemis-desktop
+      - name: boot under Xvfb (must stay alive + not panic)
+        env:
+          WEBKIT_DISABLE_COMPOSITING_MODE: 1
+          WEBKIT_DISABLE_DMABUF_RENDERER: 1
+          LIBGL_ALWAYS_SOFTWARE: 1
+        run: |
+          xvfb-run -a bash -c '
+            target/debug/artemis-desktop > /tmp/boot.log 2>&1 &
+            APP=$!
+            sleep 12
+            if ! kill -0 "$APP" 2>/dev/null; then
+              echo "::error::desktop app exited during boot"; sed "s/\x1b\[[0-9;]*m//g" /tmp/boot.log; exit 1
+            fi
+            if grep -q "panicked" /tmp/boot.log; then
+              echo "::error::panic during boot"; sed "s/\x1b\[[0-9;]*m//g" /tmp/boot.log; kill "$APP"; exit 1
+            fi
+            echo "desktop app booted and stayed alive"; kill "$APP" 2>/dev/null || true
+          '
+
+  # Smoke-build the Tauri side on each OS so a missing system dep / build
+  # script regression shows up before release. We only `cargo check` here —
+  # actually packaging the bundle is a separate `release.yml`.
+  tauri-smoke:
+    name: tauri cargo check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: Swatinem/rust-cache@v2
+      - name: linux system deps
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev pkg-config
+      - name: cargo check ipc + desktop
+        run: |
+          cargo check -p artemis-ipc
+          cargo check -p artemis-desktop
+      - name: clippy ipc + desktop (linux only, advisory)
+        # Advisory: the Tauri assembly crates carry some pre-existing lints;
+        # surface them without blocking. The rest of the workspace is -D warnings.
+        if: matrix.os == 'ubuntu-latest'
+        continue-on-error: true
+        run: cargo clippy -p artemis-ipc -p artemis-desktop --all-targets -- -D warnings
+
+  # Run the ACTUAL headless test suite (not just `cargo check`) on macOS and
+  # Windows, so Tier-1 regressions that only bite off-Linux (native SQLite/
+  # QuickJS C builds, path handling, loopback socket tests) surface in CI.
+  # Linux is already covered by the `rust` job above; this adds the other two.
+  # Excludes the two Tauri crates (GUI, covered by tauri-smoke / desktop-boot).
+  rust-crossos:
+    name: cargo test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+      RUST_BACKTRACE: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: Swatinem/rust-cache@v2
+      # No system deps: the non-Tauri workspace needs only a C compiler, which
+      # macOS (Xcode CLT) and windows-latest (MSVC) runners already provide.
+      - name: cargo test (workspace, sans Tauri crates)
+        run: cargo test --workspace --exclude artemis-ipc --exclude artemis-desktop
+
+  deny:
+    name: cargo-deny (advisory)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Advisory for now — informs without blocking. Tighten (remove
+    # continue-on-error) once the dependency tree is curated.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories licenses bans sources

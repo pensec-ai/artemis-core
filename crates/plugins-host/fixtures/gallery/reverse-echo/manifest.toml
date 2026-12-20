@@ -1,0 +1,16 @@
+id = "demo.reverse"
+name = "Reverse Echo"
+version = "0.1.0"
+tier = "tier_a"
+api = "1"
+entry = "plugin.js"
+
+[capabilities]
+register_tools = true
+
+[egress]
+hosts = []
+
+[limits]
+wall_ms = 1000
+mem_mb = 32

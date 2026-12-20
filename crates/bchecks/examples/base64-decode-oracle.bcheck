@@ -1,0 +1,25 @@
+metadata:
+    language: v1-beta
+    name: "Server-side base64 decoding of input"
+    description: "Injects a base64-encoded marker and reports if the decoded value is reflected, showing the server decodes attacker-controlled base64."
+    author: "Artemis"
+    tags: "input-transformation"
+
+define:
+    marker = `art{random_str(6)}zz`
+
+given query insertion point then
+    if not({marker} in {base.response}) then
+        # send the base64 of the marker; if the plaintext marker comes back,
+        # the server decoded our input (uses the base64_encode built-in)
+        send payload:
+            replacing: {base64_encode(marker)}
+
+        if {marker} in {latest.response} then
+            report issue:
+                severity: info
+                confidence: firm
+                detail: `The server decoded a base64-encoded parameter value and reflected the plaintext. The encoded payload {base64_encode(marker)} was decoded to {marker}. Input transformation like this can hide injection sinks from naive filters.`
+                remediation: "Validate decoded input against the same allow-list applied to plaintext input, and encode on output."
+        end if
+    end if

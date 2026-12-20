@@ -1,0 +1,37 @@
+[package]
+name = "artemis-repeater"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-history = { path = "../history" }
+artemis-scope = { path = "../scope" }
+
+base64.workspace = true
+bytes.workspace = true
+httparse.workspace = true
+tokio = { workspace = true, features = ["sync", "rt", "net", "time", "macros"] }
+tokio-tungstenite.workspace = true
+futures.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+time.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+artemis-history = { path = "../history" }
+artemis-scope = { path = "../scope" }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "time"] }
+tokio-tungstenite.workspace = true
+futures.workspace = true
+bytes.workspace = true
+tempfile = { workspace = true }
+hyper.workspace = true
+hyper-util.workspace = true
+http-body-util.workspace = true

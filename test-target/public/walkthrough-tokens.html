@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Artemis · Part 2 walkthrough</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/walkthrough.css" />
+  </head>
+  <body>
+    <nav class="modes">
+      <a href="/">Free range testing</a>
+      <a href="/walkthrough">Proxy & intercept</a>
+      <a href="/walkthrough-tokens" class="active">Tokens & payloads</a>
+      <a href="/walkthrough-copilot">Arti</a>
+    </nav>
+    <header>
+      <h1>Artemis · Part 2 walkthrough</h1>
+      <p class="muted">
+        Verify every Part 2 feature works end-to-end: the
+        <b>Sequencer</b> tab (FIPS battery + entropy), Intruder
+        <b>payload processors</b>, and Intruder <b>grep match + extract</b>.
+        Same UX as Part 1 — read the step, click the button, mark verified.
+      </p>
+      <p class="muted">
+        Need the basics first? Run the
+        <a href="/walkthrough">Part 1 walkthrough</a> instead.
+      </p>
+      <div id="prereqs" class="prereqs"></div>
+    </header>
+
+    <main>
+      <!-- ============================== Setup ============================ -->
+      <section class="step" data-step="s2-0">
+        <h2><span class="num">0</span> Setup</h2>
+        <p class="muted">
+          Part 2 reuses the Part 1 setup verbatim — proxy running, CA
+          trusted, browser pointed at <code>127.0.0.1:8080</code>, test
+          target up on <code>:4000</code>. If you've just finished
+          Part 1, you can skip straight to step 1.
+        </p>
+        <div class="actions">
+          <a class="muted" href="/walkthrough#0">Part 1 setup ↗</a>
+          <button class="primary" data-mark-done="s2-0">mark done</button>
+        </div>
+      </section>
+
+      <!-- =============== Feature: Sequencer · strong tokens ============== -->
+      <section class="step" data-step="s2-1">
+        <h2><span class="num">1</span> Sequencer · strong tokens (verdict = pass)</h2>
+        <p class="muted">
+          Fetch 100 random 32-byte hex tokens from the test target. Paste
+          them into the Sequencer; every FIPS test should pass and the
+          verdict pill should land on <b>PASS</b>.
+        </p>
+        <p class="muted">
+          The endpoint returns hex-encoded random bytes — the Sequencer
+          needs to <b>hex-decode</b> them before analysis or the FIPS
+          battery will (correctly!) fail on the encoded ASCII alphabet,
+          which only covers 16 of 256 byte values. The Sequencer auto-
+          detects this and switches the picker to <code>hex</code> for
+          you, but verify it lands there.
+        </p>
+        <ol class="todo">
+          <li>Click <b>fetch + copy</b> below; the response auto-copies
+              the tokens to your clipboard.</li>
+          <li>Open Artemis, switch to the new <b>Sequencer</b> tab.</li>
+          <li>Paste into the textarea on the left.</li>
+          <li>Confirm the <b>encoding</b> dropdown reads <code>hex</code>
+              (auto-detected). If it doesn't, change it manually.</li>
+          <li>Click <b>Analyze</b>.</li>
+        </ol>
+        <div class="actions">
+          <button id="copy-strong-tokens">fetch + copy 100 strong tokens</button>
+          <span class="ok-hint">expect: verdict <b>PASS</b> (green) · bit entropy ≈ 1.000 · every FIPS row passes (with encoding=hex). Leaving encoding=raw will FAIL Monobit/Poker/Serial — that's the correct answer for the ASCII alphabet.</span>
+          <button class="primary" data-mark-done="s2-1">mark verified ✓</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <!-- =============== Feature: Sequencer · weak tokens ================ -->
+      <section class="step" data-step="s2-2">
+        <h2><span class="num">2</span> Sequencer · weak tokens (verdict = fail)</h2>
+        <p class="muted">
+          Fetch 100 sequential tokens (<code>tok000000</code>,
+          <code>tok000001</code>, …). These are intentionally not hex —
+          they're plain ASCII labels — so leave the encoding picker on
+          <b>raw</b>. The bit / byte entropy will be far below 1.0, the
+          per-position heatmap will show a near-zero band on the left
+          (the constant <code>tok</code> prefix), and Monobit +
+          Compression should fail outright.
+        </p>
+        <ol class="todo">
+          <li>Click <b>fetch + copy</b>.</li>
+          <li>Sequencer tab → paste over the previous tokens (or click
+              <b>Clear</b> first).</li>
+          <li>Set the <b>encoding</b> dropdown back to <code>raw</code>
+              (the auto-detect from step 1 may have left it on
+              <code>hex</code>).</li>
+          <li>Click <b>Analyze</b>.</li>
+        </ol>
+        <div class="actions">
+          <button id="copy-weak-tokens">fetch + copy 100 weak tokens</button>
+          <span class="ok-hint">expect: verdict <b>FAIL</b> · per-position heatmap is dark on the left · Compression test fails (ratio ≪ 0.95)</span>
+          <button class="primary" data-mark-done="s2-2">mark verified ✓</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <!-- =============== Intruder · Base64-encode processor ============== -->
+      <section class="step" data-step="s2-3">
+        <h2><span class="num">3</span> Intruder · payload processor · Base64 encode</h2>
+        <p class="muted">
+          The endpoint <code>POST /api/secret-b64</code> only returns 200
+          if the request body is the Base64 encoding of
+          <code>open-sesame</code>. We'll fire one seed request, send it
+          to Intruder, attach a <b>Base64 encode</b> processor, and rely on
+          a candidate list that contains <code>open-sesame</code> alongside
+          decoys. Only one row should come back 200.
+        </p>
+        <ol class="todo">
+          <li>Click <b>seed</b>. A <code>POST /api/secret-b64</code> with
+              <code>plain-text</code> body lands in the Proxy grid.</li>
+          <li>Right-click the new row → <b>Send to Intruder</b>.</li>
+          <li>In Intruder, highlight the body word and click
+              <b>+ position</b> so the body becomes
+              <code>§plain-text§</code>.</li>
+          <li>Set attack type = <b>Sniper</b>; payload set =
+              <code>list</code> with these lines:
+              <pre>let-me-in
+hello
+open-sesame
+admin
+guest</pre></li>
+          <li>Expand the <b>Processors</b> section (below Payloads), click
+              <b>+ add</b>, and pick <b>base64_encode</b> from the dropdown.</li>
+          <li>(Optional) In the per-processor "test on sample" input, type
+              <code>open-sesame</code>, click <b>test →</b>. The preview
+              must show <code>b3Blbi1zZXNhbWU=</code>.</li>
+          <li>Click <b>Start attack</b>. Watch the results table.</li>
+        </ol>
+        <div class="actions">
+          <button data-fire="POST" data-url="/api/secret-b64"
+                  data-body='"plain-text"'
+                  data-content-type="text/plain">seed POST /api/secret-b64</button>
+          <span class="ok-hint">expect: exactly the <code>open-sesame</code> row is <b>200</b>; the others are <b>403</b>; selecting that row shows <code>"flag":"artemis{base64_processor_works}"</code></span>
+          <button class="primary" data-mark-done="s2-3">mark verified ✓</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <!-- =============== Intruder · skip-if-matches processor ============ -->
+      <section class="step" data-step="s2-4">
+        <h2><span class="num">4</span> Intruder · payload processor · skip-if-matches</h2>
+        <p class="muted">
+          A <b>skip_if_matches</b> processor causes the driver to silently
+          drop rows whose payload matches the regex — no request is sent,
+          no row appears in the results table. Same fixture as step 3 but
+          we'll skip everything containing <code>admin</code>.
+        </p>
+        <ol class="todo">
+          <li>Re-use the Intruder template from step 3 (or seed again
+              and re-attach payloads).</li>
+          <li>Replace the candidate list with:
+              <pre>alice
+bob
+admin1
+charlie
+admin-root
+dave</pre></li>
+          <li>Remove the <b>base64_encode</b> processor (✕) — it's not
+              relevant to this step.</li>
+          <li>Add a new processor: <b>skip_if_matches</b>, pattern
+              <code>admin</code>.</li>
+          <li>Click <b>Start attack</b>.</li>
+        </ol>
+        <div class="actions">
+          <span class="ok-hint">expect: only 4 result rows (alice, bob, charlie, dave). The two <code>admin*</code> entries are silently dropped — no rows for them.</span>
+          <button class="primary" data-mark-done="s2-4">mark verified ✓</button>
+        </div>
+      </section>
+
+      <!-- =============== Intruder · grep match (admin detection) ========= -->
+      <section class="step" data-step="s2-5">
+        <h2><span class="num">5</span> Intruder · grep · match rule</h2>
+        <p class="muted">
+          The endpoint <code>GET /api/role?u=&lt;name&gt;</code> returns
+          <code>{"role":"admin"}</code> when the name starts with
+          <code>admin</code>, otherwise <code>{"role":"user"}</code>.
+          We'll add a grep match rule that flags admin rows in the
+          results table.
+        </p>
+        <ol class="todo">
+          <li>Click <b>seed</b> below to land a baseline
+              <code>GET /api/role?u=alice</code> in the Proxy grid.</li>
+          <li>Right-click → <b>Send to Intruder</b>.</li>
+          <li>In Intruder, mark the value after <code>?u=</code> as a
+              position (<b>+ position</b>).</li>
+          <li>Payload set =
+              <pre>alice
+bob
+admin1
+admin-root
+dave</pre></li>
+          <li>Expand the <b>Grep</b> section. In the <b>match rule</b>
+              row, set pattern =
+              <code>"role":"admin"</code>, scope =
+              <code>body_only</code>.</li>
+          <li>Click <b>Start attack</b>.</li>
+        </ol>
+        <div class="actions">
+          <button data-fire="GET" data-url="/api/role?u=alice">seed GET /api/role</button>
+          <span class="ok-hint">expect: a new "M" column on the results table; the two <code>admin*</code> rows show <code>✓</code>, the rest show <code>·</code>. Toggling <b>matched only</b> hides everything but the two matches.</span>
+          <button class="primary" data-mark-done="s2-5">mark verified ✓</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <!-- =============== Intruder · grep extract → Sequencer ============= -->
+      <section class="step" data-step="s2-6">
+        <h2><span class="num">6</span> Intruder · grep · extract → Send to Sequencer</h2>
+        <p class="muted">
+          Same endpoint, same attack — we'll add an <b>extract</b> rule
+          that pulls each response's <code>Set-Cookie: session=…</code>
+          value into a results column, then click the
+          <b>→ seq session</b> button to pipe those values directly into
+          the Sequencer tab.
+        </p>
+        <ol class="todo">
+          <li>Stay in the Intruder attack panel from step 5 (or set it
+              up again).</li>
+          <li>In the <b>Grep</b> section, click <b>+ add</b> under
+              extract rules. Set:
+              <ul>
+                <li>name = <code>session</code></li>
+                <li>pattern = <code>session=([a-zA-Z0-9]+)</code></li>
+                <li>scope = <code>headers_only</code></li>
+                <li>group = <code>1</code></li>
+              </ul>
+          </li>
+          <li>Use a longer payload list to get a meaningful sample
+              (Sequencer wants ≥ 100 bits). Paste this into the payload
+              set instead of the 5-name list:
+              <pre id="long-name-list-display">alice0
+alice1
+…
+alice49 (50 names total)</pre>
+              <button id="copy-long-names">fetch + copy 100 names</button>
+          </li>
+          <li>Click <b>Start attack</b>. Wait for it to finish (100
+              quick requests).</li>
+          <li>Above the results grid you should see a <b>→ seq session</b>
+              button. Click it — the Sequencer tab opens with all 100
+              extracted session tokens already pasted.</li>
+          <li>Click <b>Analyze</b>.</li>
+        </ol>
+        <div class="actions">
+          <span class="ok-hint">expect: extracted column populates with <code>tok…</code> values; clicking <b>→ seq session</b> switches tabs and pre-fills the Sequencer; verdict will be <b>FAIL</b> (these tokens are deterministic functions of the name, not random — that's the point).</span>
+          <button class="primary" data-mark-done="s2-6">mark verified ✓</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <!-- ============== Regression: existing Intruder still works ======== -->
+      <section class="step" data-step="s2-7">
+        <h2><span class="num">7</span> Intruder regression (no processors, no grep)</h2>
+        <p class="muted">
+          Part 2 added two optional fields to the launch DTO. Make sure
+          a vanilla attack — no processors, no grep — still behaves
+          exactly like Part 1. Same fixture as Part 1 step 13.
+        </p>
+        <ol class="todo">
+          <li>Click <b>seed</b>. POST <code>/api/auth</code> with body
+              <code>{"authorization":85}</code>.</li>
+          <li>Right-click → <b>Send to Intruder</b>.</li>
+          <li>Mark <code>85</code> as a position; numeric range 1..200.</li>
+          <li>Leave Processors empty and Grep empty.</li>
+          <li>Click <b>Start attack</b>.</li>
+        </ol>
+        <div class="actions">
+          <button data-fire="POST" data-url="/api/auth"
+                  data-body='{"authorization":85}'>seed POST /api/auth</button>
+          <span class="ok-hint">expect: exactly one row at 200 (the <code>85</code>); the rest are 403. Result table renders without the M / extract columns.</span>
+          <button class="primary" data-mark-done="s2-7">mark verified ✓</button>
+        </div>
+        <pre data-out></pre>
+      </section>
+
+      <!-- ============================ Done ============================== -->
+      <section class="step done-summary" data-step="done">
+        <h2><span class="num">✓</span> Result</h2>
+        <div id="result-summary" class="muted">
+          Click "mark verified" on each step above. Anything you don't
+          mark stays uncovered — please file an issue describing what
+          went wrong instead of re-marking.
+        </div>
+      </section>
+    </main>
+
+    <script src="/walkthrough-tokens.js"></script>
+  </body>
+</html>

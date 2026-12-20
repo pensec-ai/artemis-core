@@ -1,0 +1,42 @@
+[package]
+name = "artemis-sessions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+artemis-core = { path = "../core" }
+artemis-sendengine = { path = "../sendengine" }
+artemis-scope = { path = "../scope" }
+
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+bytes = { workspace = true }
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+url = { workspace = true }
+httparse = { workspace = true }
+base64 = { workspace = true }
+time = { workspace = true }
+parking_lot = { workspace = true }
+tokio = { workspace = true, features = ["sync"] }
+tracing = { workspace = true }
+
+r2d2 = { workspace = true }
+r2d2_sqlite = { workspace = true }
+rusqlite = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+http-body-util = { workspace = true }
+http = { workspace = true }
+tempfile = { workspace = true }
+# Only used by tests to open a migrated SQLite pool (v12), exactly as the
+# collaborator store tests do. The store itself does not depend on history.
+artemis-history = { path = "../history" }

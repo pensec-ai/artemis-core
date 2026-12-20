@@ -1,0 +1,14 @@
+[package]
+name = "artemis-plugins-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Manifests ship as `manifest.toml`. Pinned
+# to the lockfile's existing 0.8 line so no new transitive deps are pulled in.
+toml = "0.8"

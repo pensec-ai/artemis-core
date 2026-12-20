@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Artemis",
+  "version": "0.1.0",
+  "identifier": "io.artemis.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm --filter artemis-desktop-frontend dev",
+    "beforeBuildCommand": "pnpm --filter artemis-desktop-frontend build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../../frontend/apps/desktop/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Artemis",
+        "width": 1400,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "decorations": true,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "DeveloperTool",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

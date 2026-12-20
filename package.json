@@ -1,0 +1,13 @@
+{
+  "name": "artemis",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm --filter artemis-desktop-frontend dev",
+    "build": "pnpm --filter artemis-desktop-frontend build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0"
+  }
+}

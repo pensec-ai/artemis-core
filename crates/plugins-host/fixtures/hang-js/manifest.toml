@@ -1,0 +1,22 @@
+id = "artemis.hang-js"
+name = "Hang JS Plugin"
+version = "0.1.0"
+tier = "tier_a"
+api = "1"
+entry = "plugin.js"
+
+[capabilities]
+register_tools = true
+# Allowed to call this host tool; the test's HostServices.call_tool blocks
+# forever, wedging the interpreter thread inside a native callback so the
+# in-interpreter watchdog cannot fire — only the independent host-side call
+# timeout can rescue the caller.
+call_tools = ["slow.op"]
+
+[egress]
+hosts = []
+
+# A short wall so the host-side call timeout (wall + grace) fires quickly.
+[limits]
+wall_ms = 300
+mem_mb = 16

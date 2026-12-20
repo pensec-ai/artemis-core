@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Artemis · Pre-release manual-test checklist</title>
+    <!--
+      SELF-CONTAINED by design: all CSS + JS are inline, there are NO external
+      resources (no CDN, no /style.css, no /walkthrough.js). The page therefore
+      works offline and under a strict CSP, and can be opened directly through
+      the test-target server at http://127.0.0.1:4000/walkthrough.
+
+      It is a step-through CHECKLIST for a hands-on pre-release sanity pass of
+      the Artemis desktop app against THIS local test-target. Every item names:
+        · the action to take,
+        · WHERE in the app (tab / button),
+        · the TARGET endpoint on this server (click it — it opens in a new tab
+          so it routes through the proxy and lands in Artemis without losing
+          your place), and
+        · the EXPECTED result.
+
+      Progress is saved in localStorage (wrapped in try/catch) so a reload or a
+      private window never loses — or breaks — your run. Reset clears it.
+    -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg-0: #f6f7f9;
+        --bg-1: #ffffff;
+        --bg-2: #eef0f3;
+        --bg-3: #d9dde3;
+        --fg-0: #15181d;
+        --fg-1: #333a44;
+        --fg-2: #6b7480;
+        --accent: #6d4aff;
+        --accent-weak: rgba(109, 74, 255, 0.12);
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --err: #b42318;
+        --code-bg: #eceef2;
+        --shadow: 0 1px 2px rgba(20, 24, 29, 0.08), 0 2px 8px rgba(20, 24, 29, 0.06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-0: #0e1014;
+          --bg-1: #161a20;
+          --bg-2: #1d222a;
+          --bg-3: #2b323c;
+          --fg-0: #eef1f5;
+          --fg-1: #c3cad3;
+          --fg-2: #8893a0;
+          --accent: #9d86ff;
+          --accent-weak: rgba(157, 134, 255, 0.16);
+          --ok: #4ac26b;
+          --warn: #e3b341;
+          --err: #ff6b5e;
+          --code-bg: #10141a;
+          --shadow: none;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg-0);
+        color: var(--fg-1);
+        font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        padding-bottom: 4rem;
+      }
+      a { color: var(--accent); }
+      code, .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.86em;
+        background: var(--code-bg);
+        color: var(--fg-0);
+        padding: 0.08em 0.36em;
+        border-radius: 4px;
+        word-break: break-word;
+      }
+      .wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+
+      /* ---- sticky top bar: title + progress + controls ---- */
+      header.top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--bg-1);
+        border-bottom: 1px solid var(--bg-3);
+        box-shadow: var(--shadow);
+      }
+      header.top .wrap { padding-top: 12px; padding-bottom: 12px; }
+      h1 { font-size: 1.15rem; margin: 0 0 2px; color: var(--fg-0); }
+      .sub { margin: 0; color: var(--fg-2); font-size: 0.82rem; }
+      .bar-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+      .progress {
+        flex: 1 1 220px;
+        height: 12px;
+        background: var(--bg-2);
+        border: 1px solid var(--bg-3);
+        border-radius: 999px;
+        overflow: hidden;
+        min-width: 160px;
+      }
+      .progress > i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), var(--ok));
+        transition: width 0.25s ease;
+      }
+      .count { font-variant-numeric: tabular-nums; color: var(--fg-0); font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+      .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+      button.ctl {
+        font: inherit;
+        font-size: 0.8rem;
+        cursor: pointer;
+        background: var(--bg-2);
+        color: var(--fg-1);
+        border: 1px solid var(--bg-3);
+        border-radius: 6px;
+        padding: 5px 10px;
+      }
+      button.ctl:hover { color: var(--fg-0); border-color: var(--accent); }
+      button.ctl.danger { color: var(--err); border-color: color-mix(in srgb, var(--err) 50%, transparent); }
+
+      /* ---- intro ---- */
+      .intro { margin: 18px 0 8px; }
+      .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--fg-2); margin-top: 8px; }
+      .legend b { color: var(--fg-1); }
+      .note {
+        border: 1px solid var(--bg-3);
+        border-left: 3px solid var(--warn);
+        background: var(--bg-1);
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin: 10px 0;
+        font-size: 0.84rem;
+        color: var(--fg-1);
+      }
+      .note.info { border-left-color: var(--accent); }
+      .note.danger { border-left-color: var(--err); }
+      .note b { color: var(--fg-0); }
+
+      /* ---- sections ---- */
+      details.sec {
+        background: var(--bg-1);
+        border: 1px solid var(--bg-3);
+        border-radius: 8px;
+        margin: 12px 0;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+      details.sec > summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        color: var(--fg-0);
+        user-select: none;
+      }
+      details.sec > summary::-webkit-details-marker { display: none; }
+      .chev { transition: transform 0.15s ease; color: var(--fg-2); flex: none; }
+      details.sec[open] .chev { transform: rotate(90deg); }
+      .sec-title { flex: 1 1 auto; min-width: 0; }
+      .sec-title small { display: block; font-weight: 400; color: var(--fg-2); font-size: 0.78rem; }
+      .sec-count {
+        font-size: 0.74rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--fg-2);
+        background: var(--bg-2);
+        border: 1px solid var(--bg-3);
+        border-radius: 999px;
+        padding: 2px 9px;
+        white-space: nowrap;
+        flex: none;
+      }
+      .sec-count.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+      .sec-body { padding: 4px 14px 14px; border-top: 1px solid var(--bg-3); }
+
+      /* ---- checklist items ---- */
+      ul.items { list-style: none; margin: 0; padding: 0; }
+      li.item {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 10px;
+        padding: 12px 0;
+        border-bottom: 1px dashed var(--bg-3);
+      }
+      li.item:last-child { border-bottom: none; }
+      li.item input[type="checkbox"] {
+        width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); cursor: pointer;
+      }
+      .it-body { min-width: 0; }
+      .it-act { color: var(--fg-0); font-weight: 600; }
+      li.item.checked .it-act { text-decoration: line-through; text-decoration-color: var(--fg-2); color: var(--fg-2); }
+      .meta { margin-top: 5px; display: flex; flex-direction: column; gap: 3px; font-size: 0.84rem; }
+      .meta .k {
+        display: inline-block;
+        min-width: 58px;
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--fg-2);
+        font-weight: 700;
+        vertical-align: top;
+      }
+      .meta .k.expect { color: var(--ok); }
+      .meta .k.tier { color: var(--warn); }
+      .tgt a { text-decoration: none; border-bottom: 1px dotted currentColor; }
+      .subnote { margin-top: 6px; font-size: 0.78rem; color: var(--fg-2); }
+      .subnote.warn { color: var(--warn); }
+      .pill {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 1px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--bg-3);
+        color: var(--fg-2);
+      }
+      footer { color: var(--fg-2); font-size: 0.78rem; text-align: center; margin-top: 24px; }
+      @media (max-width: 560px) {
+        li.item { grid-template-columns: 20px 1fr; }
+        h1 { font-size: 1.05rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <h1>Artemis · Pre-release manual-test checklist</h1>
+        <p class="sub">Hands-on sanity pass of the desktop app against the local test-target. Progress saves automatically.</p>
+        <div class="bar-row">
+          <div class="progress" role="progressbar" aria-label="overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
+          <span class="count"><span id="done">0</span> / <span id="total">0</span></span>
+          <div class="controls">
+            <button class="ctl" id="expand">expand all</button>
+            <button class="ctl" id="collapse">collapse all</button>
+            <button class="ctl danger" id="reset">reset</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="intro">
+        <p class="sub">
+          Each item is one check. Tick it only once you have confirmed the <b>Expect</b> line in Artemis.
+          Endpoint links open in a new tab, so (with your browser pointed at the Artemis proxy) they route
+          through Artemis and show up in the Proxy grid without navigating away from this page.
+        </p>
+        <div class="legend">
+          <span><b>Where</b> = tab / button in the app</span>
+          <span><b>Target</b> = endpoint on this test-target</span>
+          <span><b>Expect</b> = success criterion</span>
+        </div>
+      </div>
+
+      <div class="note info">
+        <b>Ports.</b> This server runs three listeners: <code>http://127.0.0.1:4000</code>,
+        <code>https://127.0.0.1:4443</code> (h1+TLS, self-signed), and
+        <code>https://127.0.0.1:4444</code> (h2+TLS). WebSocket echo is at
+        <code>ws://127.0.0.1:4000/ws-echo</code> / <code>wss://127.0.0.1:4443/ws-echo</code>.
+      </div>
+      <div class="note info" id="ws-panel">
+        <b>WebSocket echo.</b> A <code>ws://</code> URL can't be opened in a browser address bar —
+        drive it from here. Connect, and the server sends a <code>{"kind":"hello"}</code> frame then
+        echoes whatever you send. Use this for the two WebSocket checks in step 1 (Frame Viewer +
+        per-frame intercept); with your browser pointed at the Artemis proxy the handshake and frames
+        route through Artemis and show up in the Proxy grid as a WS row (🔗).
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+          <button class="ctl" id="ws-connect">connect ws://.../ws-echo</button>
+          <input id="ws-text" value="ping" placeholder="text frame…"
+                 style="font:inherit;font-size:0.8rem;background:var(--bg-2);color:var(--fg-1);border:1px solid var(--bg-3);border-radius:6px;padding:5px 10px;min-width:120px;" />
+          <button class="ctl" id="ws-send-text">send text</button>
+          <button class="ctl" id="ws-send-binary">send binary (16B)</button>
+          <button class="ctl" id="ws-burst">burst 25 frames</button>
+          <button class="ctl danger" id="ws-close">close</button>
+        </div>
+        <pre id="ws-out"
+             style="margin:10px 0 0;padding:8px 10px;background:var(--code-bg);color:var(--fg-2);border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.8rem;white-space:pre-wrap;max-height:160px;overflow:auto;">ws idle</pre>
+      </div>
+      <div class="note">
+        <b>Scope is default-deny.</b> With an empty scope the proxy blind-tunnels HTTPS and 403s HTTP, so
+        nothing lands in the grid. Add <code>127.0.0.1</code> on the <b>Scope</b> tab (step 0) before expecting captures.
+      </div>
+
+      <!-- Sections are injected here by the inline script from the DATA array. -->
+      <div id="sections"></div>
+
+      <footer>
+        Self-contained page — no external resources.
+      </footer>
+    </main>
+
+    <script>
+      // ---------------------------------------------------------------------
+      // Checklist content. Every tool name is from docs/API.md / register_all
+      // (79 tools); every endpoint is a real route in test-target/server.js;
+      // every "Where" is a real tab/control in the desktop app.
+      //
+      // Item shape: { act, where, target?, targetUrl?, expect, tier?, note?, warn? }
+      //   target     : label shown for the endpoint (rendered as <code>)
+      //   targetUrl  : href; if set, the label becomes a link (opens new tab)
+      //   warn       : a caution rendered as an amber sub-note
+      // ---------------------------------------------------------------------
+      var B = "http://127.0.0.1:4000";
+      var DATA = [
+        {
+          id: "setup",
+          title: "0 · Setup & first launch",
+          sub: "Get the target up, the CA trusted, the proxy wired, scope opened.",
+          items: [
+            { act: "Start the test-target.", where: "a terminal",
+              target: "cd test-target && pnpm install --ignore-workspace && pnpm start",
+              expect: "Console prints three 'listening on' lines (http :4000, https/h1 :4443, https/h2 :4444)." },
+            { act: "Confirm the target is healthy.", where: "a terminal",
+              target: "cd test-target && pnpm smoke",
+              expect: "Prints 'all checks passed' (hits every endpoint over h1/h2/ws and asserts shape)." },
+            { act: "Launch the Artemis desktop app and start the proxy.", where: "Proxy tab → Start",
+              expect: "Settings → Runtime shows a Proxy listen address (default 127.0.0.1:8080)." },
+            { act: "Trust the Artemis CA and point your browser at the proxy.", where: "Proxy tab → Launch browser (easiest), or Settings → Install to system trust",
+              expect: "Launch-browser spawns a Chromium profile with the CA SPKI allow-listed and the proxy preset — HTTPS to the target works with no cert warning. With only Firefox installed it opens a throwaway profile with the proxy preset; install the CA to system trust first for HTTPS." },
+            { act: "Open the Scope tab and add the target host so traffic is allowed.", where: "Scope tab → add include rule, host suffix 127.0.0.1",
+              expect: "An include rule for 127.0.0.1 is listed. (Without it, default-deny blocks everything.)" },
+            { act: "Let the sending tools reach the lab.", where: "Settings → Network → Allow private and loopback targets",
+              expect: "Repeater, Intruder, the scanner and the crawler can send to 127.0.0.1. While it is off they refuse loopback and internal addresses. Turn it off again after testing." },
+            { act: "Smoke the proxy path end-to-end.", where: "Proxy tab (grid)",
+              target: "GET /api/items", targetUrl: B + "/api/items",
+              expect: "A new row appears at the top of the history grid; clicking it populates the Request and Response panes (200 OK)." }
+          ]
+        },
+
+        {
+          id: "proxy",
+          title: "1 · Proxy, intercept, history, site map, scope",
+          sub: "Capture, search, intercept queue, match-and-replace, WebSocket frames, scope enforcement.",
+          items: [
+            { act: "Capture an exchange and inspect request/response.", where: "Proxy tab (grid + Request/Response panes)",
+              target: "GET /api/echo", targetUrl: B + "/api/echo",
+              expect: "Row shows method/host/path/status; Response pane shows the echoed method, query, headers, cookies, ip." },
+            { act: "Boolean-search HTTP history.", where: "Proxy tab → history search box",
+              target: "fire a few: /api/items, /api/secret, /api/role?u=admin", targetUrl: B + "/api/role?u=admin",
+              expect: "A search like 'admin AND role' narrows the grid to matching exchanges; clearing it restores all rows." },
+            { act: "Browse the Site Map tree.", where: "Site Map tab",
+              target: "GET /api/items, /api/me, /set-cookie", targetUrl: B + "/set-cookie",
+              expect: "Host 127.0.0.1 appears with a path prefix-tree of everything you have browsed (passive — built from history).",
+              note: "Site Map v1 is passive only; the active crawler lives on the Crawl tab." },
+            { act: "Verify out-of-scope traffic is NOT sent.", where: "Scope tab → temporarily exclude or remove 127.0.0.1",
+              target: "GET /api/items", targetUrl: B + "/api/items",
+              expect: "With the host out of scope, the request is blocked at the egress gate (no upstream hit / no new grid row). Re-add scope afterward." },
+            { act: "Match-and-replace a response body on the wire.", where: "Proxy tab → rules → +add rule (direction RES, target body, match 'hunter2', replace 'REDACTED')",
+              target: "GET /api/secret", targetUrl: B + "/api/secret",
+              expect: "Response pane shows \"token\":\"REDACTED\"; Content-Length is recomputed so the client does not desync." },
+            { act: "Match-and-replace a request first line.", where: "Proxy tab → rules → +add rule (direction REQ, target first line, match '/api/echo', replace '/api/echo?via=rule')",
+              target: "GET /api/echo", targetUrl: B + "/api/echo",
+              expect: "Response echoes the rewritten path (query includes via=rule); the grid row shows the rewritten request line. Disable both rules after." },
+            { act: "Pause, edit, and forward a response via the intercept queue.", where: "Intercept tab → rules (action intercept, direction RES) + default action forward + intercept ON pill",
+              target: "GET /api/delay/0", targetUrl: B + "/api/delay/0",
+              expect: "Response pauses in the queue tagged RES; edit \"slept_ms\":0 to 9999, Forward modified — the browser body shows \"slept_ms\":9999." },
+            { act: "Drop an intercepted 5xx.", where: "Intercept tab → narrow the RES rule to status 500–599, then Drop the paused item",
+              target: "GET /api/status/503", targetUrl: B + "/api/status/503",
+              expect: "Browser sees a fetch/network error (no body); the Proxy grid still records the exchange with status 503." },
+            { act: "Capture WebSocket frames.", where: "Proxy grid (WS row, 🔗 badge) → double-click → Frame Viewer",
+              target: "ws://127.0.0.1:4000/ws-echo",
+              expect: "On connect the server sends a {\"kind\":\"hello\"} frame; sent text frames are echoed; the Frame Viewer lists c2s + s2c frames with direction + payload." },
+            { act: "Intercept and edit a WebSocket frame.", where: "Intercept tab → WebSocket sub-section → WS intercept ON, then Forward an edited frame",
+              target: "ws://127.0.0.1:4000/ws-echo",
+              expect: "A c2s text frame 'orig' pauses in the WS pending list; edit to 'EDITED', Forward — the echo returns 'EDITED'.",
+              note: "Per-frame WS intercept defaults OFF." }
+          ]
+        },
+
+        {
+          id: "tools",
+          title: "2 · Repeater, Intruder, Sequencer, Decoder, Comparer",
+          sub: "The manual request + fuzzing + analysis toolkit.",
+          items: [
+            { act: "Replay a request in Repeater.", where: "Proxy grid → right-click row → Send to Repeater, then edit + Send",
+              target: "POST /api/items (body {\"name\":\"x\",\"value\":\"1\"})", fire: { method: "POST", url: B + "/api/items", body: { name: "x", value: "1" } },
+              expect: "A Repeater tab opens with the raw request; editing the body and Send returns a fresh 201 response. (Backing tool: repeater.send.)" },
+            { act: "Run an Intruder attack with a numeric payload set.", where: "Proxy grid → right-click → Send to Intruder → mark the 85 position (§) → numeric range 1..200 → Start",
+              target: "POST /api/auth (body {\"authorization\":85})", fire: { method: "POST", url: B + "/api/auth", body: { authorization: 85 } },
+              expect: "Exactly one row returns 200 with flag artemis{brute_forced_the_magic_number}; the rest are 403. (Backing tool: intruder.launch.)" },
+            { act: "Use a Base64-encode payload processor.", where: "Intruder → attack panel → add payload processor base64_encode",
+              target: "POST /api/secret-b64 (payload 'open-sesame')", fire: { method: "POST", url: B + "/api/secret-b64", body: "open-sesame" },
+              expect: "The encoded 'open-sesame' row returns 200 flag artemis{base64_processor_works}; raw-word rows get 403. (Tool: intruder.test_processor to dry-run.)" },
+            { act: "Grep-match + grep-extract into result columns.", where: "Intruder → attack panel → grep match + extract (e.g. extract the Set-Cookie session token)",
+              target: "GET /api/role?u=admin", targetUrl: B + "/api/role?u=admin",
+              expect: "Results table gains a dynamic column holding the extracted session token (tok<base64-of-name>); the role=admin match is flagged." },
+            { act: "Analyze token randomness in the Sequencer (strong).", where: "Sequencer tab → paste tokens or Intruder → '→ seq' cross-link",
+              target: "GET /api/tokens", targetUrl: B + "/api/tokens",
+              expect: "Verdict PASS — the crypto.randomBytes hex tokens clear the FIPS battery + entropy summary. (Tools: sequencer.analyze, sequencer.collect_from_intruder.)" },
+            { act: "Analyze token randomness in the Sequencer (weak).", where: "Sequencer tab",
+              target: "GET /api/weak-tokens", targetUrl: B + "/api/weak-tokens",
+              expect: "Verdict FAIL — sequential tok000001… tokens have near-zero per-position entropy; the heatmap shows dead columns." },
+            { act: "Smart-decode a JWT.", where: "Decoder tab → paste token → smart decode",
+              target: "GET /api/jwt", targetUrl: B + "/api/jwt",
+              expect: "One jwt pipeline step; output contains \"alg\":\"HS256\" and \"name\":\"John Doe\". (Tools: decoder.smart, decoder.transform, decoder.list_ops.)" },
+            { act: "Build a manual decoder pipeline.", where: "Decoder tab → +add step (URL encode → Base64 encode → Base64 decode)",
+              target: "input: hello world & fish",
+              expect: "Step 1 → hello%20world%20%26%20fish; step 2 → a base64 blob; step 3 decodes back to the URL-encoded form." },
+            { act: "Diff two responses in the Comparer.", where: "Proxy grid → right-click → Send response to Comparer (twice), then HTTP granularity",
+              target: "GET /api/status/200 and /api/status/404", targetUrl: B + "/api/status/404",
+              expect: "Similarity ~70%; the status-line 200↔404 span is highlighted as the difference. (Tool: comparer.diff.)" }
+          ]
+        },
+
+        {
+          id: "scanner",
+          title: "3 · Scanner, crawler, OAST, PoCs, target.analyze",
+          sub: "Passive + active checks against the planted ground-truth fixtures.",
+          items: [
+            { act: "Enable passive scanning and browse the fixtures.", where: "Issues tab → 'passive scanning' toggle (on), then browse the vulnerable routes",
+              target: "GET /api/no-sec-headers", targetUrl: B + "/api/no-sec-headers",
+              expect: "Passive findings header.missing_csp and header.missing_xfo are raised for the header-less HTML page. (Tool: scanner.passive_enable.)" },
+            { act: "Confirm version + stack-trace disclosure (passive).", where: "Issues tab",
+              target: "GET /api/boom", targetUrl: B + "/api/boom",
+              expect: "Findings info.server_version (Server: Express/4.21.0) and info.stack_trace (Node stack frame in body)." },
+            { act: "Active-scan a reflected-XSS exchange.", where: "Proxy: right-click the exchange → Active scan (results open in Issues); also via Arti/MCP scanner.active_scan",
+              target: "GET /api/reflect?q=MARKER", targetUrl: B + "/api/reflect?q=MARKER",
+              expect: "Finding xss.reflected at Confidence::Certain — the \"><svg/onload=1> breakout survives unescaped.",
+              warn: "Launch active scans by right-clicking a captured exchange in the Proxy grid → Active scan (results open in the Issues tab), or via Arti (scanner.active_scan), an MCP client, or a scheduled active_scan (Scheduler tab)." },
+            { act: "Active-scan an error-based SQLi exchange.", where: "Proxy right-click → Active scan (or Arti/MCP)",
+              target: "GET /api/user?id=1  (baseline) vs  /api/user?id='", targetUrl: B + "/api/user?id='",
+              expect: "Finding sqli.error_based — a lone quote returns 500 with 'You have an error in your SQL syntax'; the clean id returns normal JSON." },
+            { act: "Active-scan the open redirect.", where: "Proxy right-click → Active scan (or Arti/MCP)",
+              target: "GET /api/goto?url=https://evil.example/", targetUrl: B + "/api/goto?url=https://evil.example/",
+              expect: "Finding redirect.open — 302 with Location reflected verbatim to the off-site URL." },
+            { act: "List scanner checks / status.", where: "Arti/MCP",
+              target: "scanner.list_checks, scanner.status",
+              expect: "The passive + active check catalogue enumerates (xss.reflected, sqli.error_based, redirect.open, header.*, info.*, …) and status reports idle/running." },
+            { act: "Crawl the interlinked fixture site.", where: "Crawl tab → Crawler launcher → seed the site root → Crawl",
+              target: "GET /site/", targetUrl: B + "/site/",
+              expect: "Summary discovers all 5 pages (/site/, about, products, products/widget, contact) by walking <a href> links. (Tools: crawler.start, crawler.status.)" },
+            { act: "Confirm soft-404 suppression.", where: "Crawl tab (after the crawl)",
+              target: "GET /site/nope-xyz (HTTP 200 'not found' body)", targetUrl: B + "/site/nope-xyz",
+              expect: "The crawler calibrates the generic body and does NOT report the bogus path as a real page despite the 200." },
+            { act: "Run content discovery.", where: "Crawl tab → Content discovery → base URL + wordlist → Run discovery",
+              target: "base " + B + "/  with words: api, site, admin, robots",
+              expect: "Hits table lists reachable paths; misses are dropped. (Tool: discovery.run.)" },
+            { act: "Exercise the OAST Collaborator.", where: "Collaborator tab (mode local shows a warning) → generate payload → poll",
+              target: "collaborator.generate_payload → collaborator.poll",
+              expect: "A unique OOB subdomain is minted; after an interaction, poll returns at least one interaction whose correlation id matches the token. (Also collaborator.status, collaborator.configure.)",
+              note: "In local mode external callbacks are not detected (banner warns); use hosted/self_hosted for real OOB." },
+            { act: "Generate a CSRF proof-of-concept.", where: "Arti/MCP (csrf.generate_poc) against a state-changing exchange",
+              target: "POST /api/items", fire: { method: "POST", url: B + "/api/items", body: { name: "x", value: "1" } },
+              expect: "Returns self-submitting CSRF PoC HTML targeting the endpoint. (Clickjacking PoC: clickbandit.generate.)" },
+            { act: "Summarize a target from captured traffic.", where: "Arti/MCP (target.analyze)",
+              target: "after browsing several endpoints",
+              expect: "Returns a summary of hosts/endpoints/observations drawn from history." }
+          ]
+        },
+
+        {
+          id: "findings",
+          title: "4 · Findings, Organizer, Sessions, rate limits, Scheduler",
+          sub: "Triage, the shelf, authenticated testing, throttling, recurring jobs.",
+          items: [
+            { act: "Triage a finding and read its detail.", where: "Issues tab → select a finding → FindingDetail panel → Confirm / False Positive / Open / Fixed",
+              target: "any finding from section 3",
+              expect: "Detail shows markdown remediation + evidence (decoded request/response); status change persists across a reload and filters correctly. (Tools: findings.list/get/create/update.)" },
+            { act: "Verify finding dedup.", where: "run the same active scan twice (Arti/MCP)",
+              target: "GET /api/reflect?q=MARKER", targetUrl: B + "/api/reflect?q=MARKER",
+              expect: "The second run updates/keeps the existing xss.reflected finding for that rule_id+location — it does not create a duplicate." },
+            { act: "Add, annotate, remove on the Organizer shelf.", where: "Proxy grid → right-click → Send to Organizer, then Organizer tab",
+              target: "any exchange",
+              expect: "Item lists with note/tag; toggling todo/done and removing apply optimistically and survive a reload. (Tools: organizer.add/list/set_status/remove.)" },
+            { act: "Record a login macro and bind a session rule + cookie jar.", where: "Sessions tab → Macros + Session rules + Cookie jar",
+              target: "POST /api/login {\"username\":\"alice\"} then GET /api/me", targetUrl: B + "/api/me", fire: { method: "POST", url: B + "/api/login", body: { username: "alice" }, label: "send POST /api/login" },
+              expect: "With the macro-maintained jar, /api/me returns {\"user\":\"alice\"}; without it, 401. A 401 logout-detector re-runs the macro. (Tools: macros.record/list/replay, session_rules.set/list/cookie_jar.)" },
+            { act: "Set a per-host rate limit.", where: "Settings → Rate limit panel",
+              target: "host 127.0.0.1 → e.g. 5 req/s",
+              expect: "Traffic tools throttle to the configured rate/concurrency; the breaker policy reads back. (Tools: ratelimit.set/get.)" },
+            { act: "Create and manage a schedule.", where: "Scheduler tab → New schedule (kind active_scan or crawl) + cron",
+              target: "a near-future + a past cron",
+              expect: "Past-due task reports runnable now; future task not yet due; enable toggle + delete work; survives reload. (Tools: scanner.schedule/schedules/schedule_set_enabled/schedule_delete.)" }
+          ]
+        },
+
+        {
+          id: "workspace",
+          title: "5 · Workspaces — export, import, manifest",
+          sub: "Portable, optionally passphrase-encrypted .artemis bundles.",
+          items: [
+            { act: "Export the engagement to a plain bundle.", where: "Settings → Workspace → Export card (label, include audit, out path ending .artemis)",
+              target: "demo.artemis",
+              expect: "Result card shows blob count + DB size; the file exists. (Tool: workspace.export.)" },
+            { act: "Peek at the manifest without importing.", where: "Settings → Workspace → Import card → inspect",
+              target: "demo.artemis",
+              expect: "Manifest shows schema version, sizes, encrypted: no. (Tool: workspace.manifest.)" },
+            { act: "Import into an empty directory.", where: "Settings → Workspace → Import card → dest dir",
+              target: "demo.artemis → new dir",
+              expect: "Success note; pointing a new instance at that dir (ARTEMIS_DATA_DIR) shows the captured traffic + findings. (Tool: workspace.import.)" },
+            { act: "Export encrypted + confirm passphrase gating.", where: "Settings → Workspace → Export with a passphrase",
+              target: "demo-enc.artemis",
+              expect: "Manifest shows encrypted: yes; import without / with wrong passphrase errors; correct passphrase succeeds." },
+            { act: "Confirm no secrets are bundled.", where: "a terminal",
+              target: "strings demo.artemis | grep -i 'BEGIN .*PRIVATE KEY'",
+              expect: "Nothing — the proxy CA key and model API key are never bundled." }
+          ]
+        },
+
+        {
+          id: "plugins",
+          title: "6 · Plugins / Extensions",
+          sub: "Tier A sandboxed JS; Tier B subprocess is default-OFF behind explicit consent.",
+          items: [
+            { act: "Load a Tier A (QuickJS, sandboxed) plugin.", where: "Extensions tab → path field → Load plugin → confirm",
+              target: "a plugin dir containing manifest.toml",
+              expect: "Card shows name/version, a 'sandboxed' badge, state loaded, declared capability chips, and any bus tools it contributed. (Tools: plugins.list/load/unload.)" },
+            { act: "See the Tier B default-off danger flow.", where: "Extensions tab → danger banner (top)",
+              expect: "Banner reads 'subprocess plugins disabled' and warns Tier B runs UNSANDBOXED native code with your full user privileges; the button is 'Enable subprocess plugins'." },
+            { act: "Give explicit consent to enable subprocess plugins.", where: "Extensions tab → Enable subprocess plugins → Enable full access",
+              expect: "Banner flips to 'subprocess plugins enabled' (red). A loaded subprocess plugin shows a 'subprocess' badge and a red unsandboxed badge.",
+              tier: "danger" },
+            { act: "Disable subprocess plugins again.", where: "Extensions tab → Disable subprocess plugins",
+              expect: "Banner returns to disabled; Tier A plugins remain loadable throughout." }
+          ]
+        },
+
+        {
+          id: "copilot",
+          title: "7 · Arti",
+          sub: "Providers, models, tool turns, projects, three-layer memory, approvals, airgap, audit chain.",
+          items: [
+            { act: "Open the Arti panel.", where: "Cmd/Ctrl+J (or the Arti button, top right)",
+              expect: "A resizable chat panel opens with New chat, the project and chat pickers, the cost meter, settings and close." },
+            { act: "Add a provider and key.", where: "Arti → New chat → Provider and API key (or ANTHROPIC_API_KEY / OPENAI_API_KEY)",
+              target: "Anthropic, OpenAI, or an OpenAI-compatible base URL (Ollama/LM Studio/vLLM)",
+              expect: "Key validates and is held in memory only (never written to disk — only the non-secret provider config persists).",
+              note: "A local/OpenAI-compatible base URL host must be allowed (and airgap/egress permits loopback); see known limitations." },
+            { act: "Pick a model and run a turn that drives a tool.", where: "Arti → model picker (grouped by provider) → send a prompt",
+              target: "e.g. 'list the captured requests and decode the JWT in /api/jwt'",
+              expect: "The agent streams reasoning + tool-call cards (e.g. proxy.list_requests, decoder.smart) and returns a result." },
+            { act: "Switch model / provider mid-session.", where: "Arti → model picker (another model, even another vendor's)",
+              expect: "A system line notes 'Model changed to … Applies from your next message.'; history stays intact; picking another vendor's model moves the session to that provider." },
+            { act: "Watch the live cost meter + budget caps.", where: "Arti cost meter + settings gear → Budget caps",
+              expect: "Meter shows $used (and $used / $max (pct) when a cap is set); setting max output tokens + max cost USD (session or default) is honored." },
+            { act: "Use multiple sessions + restore history.", where: "Arti → New chat / session picker",
+              expect: "Several sessions coexist; selecting an old one restores its transcript, usage and cost after a restart (sessions persist)." },
+            { act: "Create a PROJECT and scope chats to it.", where: "Arti → Project switcher → ＋ New project…",
+              expect: "A new project (engagement) becomes active and starts empty; the chat list is scoped to the active project; 'Move chat to' rebinds a chat's project." },
+            { act: "Edit three-layer memory and confirm it changes behavior.", where: "Arti → gear → Memory & preferences",
+              expect: "Three layers: (a) Working notes — automatic per-chat, read-only (count shown); (b) Your preferences — global, all projects; (c) Project preferences — this project only. Saving a preference applies on the next turn. (Tools: notes.remember/recall.)" },
+            { act: "Send to Arti from a proxy row, a finding, and a crawl node.", where: "Proxy grid right-click → Send to Arti · FindingDetail → Send to Arti · crawl node",
+              target: "any exchange / finding / crawl URL",
+              expect: "An attachment chip appears in the composer; clicking it later jumps back to the source row/finding/tab." },
+            { act: "Trigger the approval modal on a high-tier call.", where: "Arti → ask it to send traffic (e.g. repeater.send with a body, or intruder.launch)",
+              target: "POST /api/items", targetUrl: B + "/api/items",
+              expect: "A shared approval modal pauses the high-tier call until you approve; the tool card shows an 'awaiting approval' state.",
+              tier: "high" },
+            { act: "Turn on airgap for a project and confirm egress is blocked.", where: "Arti → gear → Airgap",
+              expect: "With airgap on, a non-airgapped cloud provider turn is blocked at the EgressGuard (non-loopback model egress refused); a loopback/local model still works.",
+              note: "Engagement airgap is authoritative — the per-session toggle can raise airgap but never lower it below what the project mandates." },
+            { act: "Verify the audit chain (intact, then tampered).", where: "Arti → gear → Action log → Verify integrity",
+              expect: "After high-impact actions, Verify shows 'Intact'. If a row was changed, it shows 'Altered at #N' and highlights the row. Actions from an imported workspace show 'Cannot verify'. (Per-session blake3 hash chain.)" }
+          ]
+        },
+
+        {
+          id: "mcp",
+          title: "8 · MCP server + external clients",
+          sub: "stdio transport, in-app HTTP gateway (bearer token), scope withholding.",
+          items: [
+            { act: "Build and run the stdio MCP server.", where: "a terminal",
+              target: "cargo build --release -p quiver  (or cargo install --path bin/quiver)",
+              expect: "On empty scope it prints 'scope is empty (deny-all)' to stderr; stdout is reserved for the MCP wire." },
+            { act: "Connect an external client over stdio and list tools.", where: "your harness (Claude Code / Cursor / …)",
+              target: "point command at quiver",
+              expect: "Asking 'what Artemis tools do you have?' lists 73 tools (the full 79 minus the 6 withheld over stdio)." },
+            { act: "Confirm scope.set, the plugin loaders and the workspace bundle-IO tools are withheld over stdio.", where: "the client's tool list",
+              expect: "scope.set, plugins.load, plugins.unload, workspace.export, workspace.import, workspace.manifest are ABSENT (a direct call returns NotFound); scope.get and plugins.list remain. Set scope via ARTEMIS_SCOPE_SUFFIXES instead.",
+              tier: "security" },
+            { act: "Authorize a host + run a traffic tool over stdio.", where: "client env: ARTEMIS_SCOPE_SUFFIXES + ARTEMIS_ALLOW_PRIVATE_TARGETS=1 for loopback",
+              target: "repeater.send to the test-target",
+              expect: "With no scope, sends are refused as out-of-scope; with scope set (and private targets allowed for 127.0.0.1), the send succeeds." },
+            { act: "Start the in-app Streamable-HTTP gateway and copy the bearer token.", where: "Settings → MCP gateway (Streamable HTTP) → Start gateway",
+              expect: "Shows URL http://127.0.0.1:<port>/mcp and a per-session Bearer token (copy buttons for both)." },
+            { act: "Connect a client to the HTTP gateway with the token.", where: "harness remote/http MCP entry → URL + Authorization: Bearer <token>",
+              expect: "The catalogue loads; high-tier calls surface the approval modal INSIDE Artemis; edits reflect live in the GUI.",
+              warn: "Requests without a valid bearer token get 401; a forged non-loopback Host/Origin gets 403 (loopback guard). docs/harness-configs/http-gui.json has the entry to copy." }
+          ]
+        }
+      ];
+
+      // ---------------------------------------------------------------------
+      // Rendering + persistence.
+      // ---------------------------------------------------------------------
+      var LS_CHECKS = "artemis.walkthrough.v1";
+      var LS_OPEN = "artemis.walkthrough.open.v1";
+
+      function loadJson(key) {
+        try {
+          var raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) { return {}; }
+      }
+      function saveJson(key, obj) {
+        try { window.localStorage.setItem(key, JSON.stringify(obj)); } catch (e) { /* ignore */ }
+      }
+
+      var checks = loadJson(LS_CHECKS);
+      var openState = loadJson(LS_OPEN);
+
+      function esc(s) {
+        return String(s).replace(/[&<>"]/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+        });
+      }
+
+      // Build a stable id per item: <sectionId>-<index>.
+      var total = 0;
+      DATA.forEach(function (sec) { total += sec.items.length; });
+
+      function render() {
+        var host = document.getElementById("sections");
+        host.innerHTML = "";
+        DATA.forEach(function (sec) {
+          var det = document.createElement("details");
+          det.className = "sec";
+          det.dataset.sec = sec.id;
+          // default open; honor saved state
+          var isOpen = openState[sec.id];
+          det.open = isOpen === undefined ? true : !!isOpen;
+          det.addEventListener("toggle", function () {
+            openState[sec.id] = det.open;
+            saveJson(LS_OPEN, openState);
+          });
+
+          var sum = document.createElement("summary");
+          sum.innerHTML =
+            '<span class="chev" aria-hidden="true">▸</span>' +
+            '<span class="sec-title">' + esc(sec.title) +
+            (sec.sub ? '<small>' + esc(sec.sub) + "</small>" : "") +
+            "</span>" +
+            '<span class="sec-count" data-sec-count="' + sec.id + '"></span>';
+          det.appendChild(sum);
+
+          var body = document.createElement("div");
+          body.className = "sec-body";
+          var ul = document.createElement("ul");
+          ul.className = "items";
+
+          sec.items.forEach(function (it, i) {
+            var id = sec.id + "-" + i;
+            var li = document.createElement("li");
+            li.className = "item";
+            li.dataset.id = id;
+
+            var checked = !!checks[id];
+            if (checked) li.classList.add("checked");
+
+            var target = "";
+            if (it.target) {
+              if (it.targetUrl) {
+                target =
+                  '<div class="meta"><span class="k">Target</span> <span class="tgt"><a href="' +
+                  esc(it.targetUrl) +
+                  '" target="_blank" rel="noopener"><code>' +
+                  esc(it.target) +
+                  "</code></a></span></div>";
+              } else {
+                target =
+                  '<div class="meta"><span class="k">Target</span> <code>' +
+                  esc(it.target) +
+                  "</code></div>";
+              }
+            }
+            var fireHtml = "";
+            if (it.fire) {
+              var fireLabel = it.fire.label ||
+                ("send " + it.fire.method + " " +
+                 String(it.fire.url).replace(/^https?:\/\/[^/]+/, ""));
+              fireHtml =
+                '<div class="meta"><span class="k">Send</span> ' +
+                '<button type="button" class="ctl fire-btn">' + esc(fireLabel) + "</button> " +
+                '<code class="fire-out"></code></div>';
+            }
+            var tierPill = it.tier
+              ? ' <span class="pill" style="color:var(--' +
+                (it.tier === "high" || it.tier === "danger" || it.tier === "security"
+                  ? "err"
+                  : "warn") +
+                ')">' + esc(it.tier) + "</span>"
+              : "";
+
+            li.innerHTML =
+              '<input type="checkbox" aria-label="done"' + (checked ? " checked" : "") + " />" +
+              '<div class="it-body">' +
+              '<div class="it-act">' + esc(it.act) + tierPill + "</div>" +
+              '<div class="meta"><span class="k">Where</span> ' + esc(it.where) + "</div>" +
+              target +
+              fireHtml +
+              '<div class="meta"><span class="k expect">Expect</span> ' + esc(it.expect) + "</div>" +
+              (it.note ? '<div class="subnote">ℹ ' + esc(it.note) + "</div>" : "") +
+              (it.warn ? '<div class="subnote warn">⚠ ' + esc(it.warn) + "</div>" : "") +
+              "</div>";
+
+            var box = li.querySelector('input[type="checkbox"]');
+            box.addEventListener("change", function () {
+              if (box.checked) checks[id] = true;
+              else delete checks[id];
+              li.classList.toggle("checked", box.checked);
+              saveJson(LS_CHECKS, checks);
+              updateCounts();
+            });
+
+            if (it.fire) {
+              var fbtn = li.querySelector(".fire-btn");
+              var fout = li.querySelector(".fire-out");
+              if (fbtn) {
+                fbtn.addEventListener("click", function () {
+                  wtFire(it.fire.method, it.fire.url, it.fire.body, fout);
+                });
+              }
+            }
+
+            ul.appendChild(li);
+          });
+
+          body.appendChild(ul);
+          det.appendChild(body);
+          host.appendChild(det);
+        });
+        updateCounts();
+      }
+
+      function updateCounts() {
+        var done = 0;
+        DATA.forEach(function (sec) {
+          var secDone = 0;
+          sec.items.forEach(function (it, i) {
+            if (checks[sec.id + "-" + i]) { secDone++; done++; }
+          });
+          var el = document.querySelector('[data-sec-count="' + sec.id + '"]');
+          if (el) {
+            el.textContent = secDone + " / " + sec.items.length;
+            el.classList.toggle("done", secDone === sec.items.length && sec.items.length > 0);
+          }
+        });
+        document.getElementById("done").textContent = done;
+        document.getElementById("total").textContent = total;
+        var pct = total ? Math.round((done / total) * 100) : 0;
+        document.getElementById("bar").style.width = pct + "%";
+        var pb = document.querySelector(".progress");
+        if (pb) pb.setAttribute("aria-valuenow", String(pct));
+      }
+
+      document.getElementById("reset").addEventListener("click", function () {
+        if (!window.confirm("Clear all checkmarks? This cannot be undone.")) return;
+        checks = {};
+        saveJson(LS_CHECKS, checks);
+        document.querySelectorAll('li.item input[type="checkbox"]').forEach(function (b) {
+          b.checked = false;
+          b.closest("li.item").classList.remove("checked");
+        });
+        updateCounts();
+      });
+      document.getElementById("expand").addEventListener("click", function () {
+        document.querySelectorAll("details.sec").forEach(function (d) { d.open = true; });
+      });
+      document.getElementById("collapse").addEventListener("click", function () {
+        document.querySelectorAll("details.sec").forEach(function (d) { d.open = false; });
+      });
+
+      // -----------------------------------------------------------------------
+      // WebSocket echo exerciser (the panel near the top). A ws:// URL can't be
+      // opened in a browser address bar, so the connection is driven from here.
+      // With the browser pointed at the Artemis proxy the handshake + frames
+      // route through Artemis and land in the Proxy grid as a WS row.
+      // -----------------------------------------------------------------------
+      (function () {
+        var ws = null;
+        var wsOut = document.getElementById("ws-out");
+        function wsLog(line) {
+          if (!wsOut) return;
+          var stamp = new Date().toLocaleTimeString();
+          wsOut.textContent =
+            "[" + stamp + "] " + line + "\n" +
+            wsOut.textContent.split("\n").slice(0, 50).join("\n");
+        }
+        function wsOn(id, fn) {
+          var el = document.getElementById(id);
+          if (el) el.addEventListener("click", fn);
+        }
+        wsOn("ws-connect", function () {
+          if (ws && ws.readyState <= 1) { wsLog("already connected"); return; }
+          var url = (location.protocol === "https:" ? "wss" : "ws") +
+            "://" + location.host + "/ws-echo";
+          try {
+            ws = new WebSocket(url);
+          } catch (e) {
+            wsLog("error " + (e && e.message ? e.message : e));
+            return;
+          }
+          ws.binaryType = "arraybuffer";
+          ws.onopen = function () { wsLog("open " + url); };
+          ws.onclose = function (e) {
+            wsLog("close code=" + e.code + (e.reason ? " reason=" + e.reason : ""));
+          };
+          ws.onerror = function () {
+            wsLog("error — connection failed (is the browser routing ws:// through the proxy, and is 127.0.0.1 in scope?)");
+          };
+          ws.onmessage = function (e) {
+            if (typeof e.data === "string") {
+              wsLog("recv text  " + e.data.slice(0, 200));
+            } else {
+              wsLog("recv binary " + new Uint8Array(e.data).length + "B");
+            }
+          };
+        });
+        wsOn("ws-send-text", function () {
+          if (!ws || ws.readyState !== 1) { wsLog("not connected"); return; }
+          var box = document.getElementById("ws-text");
+          var v = box && box.value != null ? box.value : "ping";
+          ws.send(v); wsLog("send text  " + v);
+        });
+        wsOn("ws-send-binary", function () {
+          if (!ws || ws.readyState !== 1) { wsLog("not connected"); return; }
+          ws.send(crypto.getRandomValues(new Uint8Array(16)));
+          wsLog("send binary 16B");
+        });
+        wsOn("ws-burst", function () {
+          if (!ws || ws.readyState !== 1) { wsLog("not connected"); return; }
+          var i = 0;
+          (function tick() {
+            if (i >= 25 || !ws || ws.readyState !== 1) {
+              wsLog("sent " + i + " burst frames"); return;
+            }
+            ws.send("burst-" + i); i++;
+            setTimeout(tick, 20);
+          })();
+        });
+        wsOn("ws-close", function () { if (ws) ws.close(1000, "user-close"); });
+      })();
+
+      // -----------------------------------------------------------------------
+      // Fire a checklist item's request from its "send" button. A browser link
+      // can only ever GET, so POST/PUT/DELETE items use this instead: a same-
+      // origin fetch that — with the browser pointed at the Artemis proxy —
+      // shows up in the Proxy grid as the real method, ready to right-click.
+      // -----------------------------------------------------------------------
+      function wtFire(method, url, body, outEl) {
+        if (outEl) outEl.textContent = "sending…";
+        var t0 = Date.now();
+        var init = { method: method, credentials: "include", headers: {} };
+        if (body !== undefined && body !== null) {
+          if (typeof body === "string") {
+            init.headers["content-type"] = "text/plain";
+            init.body = body;
+          } else {
+            init.headers["content-type"] = "application/json";
+            init.body = JSON.stringify(body);
+          }
+        }
+        fetch(url, init).then(function (r) {
+          if (outEl) {
+            outEl.textContent =
+              r.status + " " + r.statusText + " · " + (Date.now() - t0) +
+              " ms — now in the Proxy grid";
+          }
+        }).catch(function (e) {
+          if (outEl) {
+            outEl.textContent =
+              "failed (" + (e && e.message ? e.message : e) +
+              ") — is the browser routing through the Artemis proxy, with 127.0.0.1 in scope?";
+          }
+        });
+      }
+
+      render();
+    </script>
+  </body>
+</html>

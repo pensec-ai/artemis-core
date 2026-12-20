@@ -1,0 +1,18 @@
+id = "demo.clickjacking"
+name = "Missing Clickjacking Protection"
+version = "0.1.0"
+tier = "tier_a"
+api = "1"
+entry = "plugin.js"
+
+[capabilities]
+register_checks = ["passive"]
+observe = true
+add_findings = true
+
+[egress]
+hosts = []
+
+[limits]
+wall_ms = 1000
+mem_mb = 32

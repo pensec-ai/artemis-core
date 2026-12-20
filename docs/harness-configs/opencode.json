@@ -1,0 +1,22 @@
+// Artemis MCP config for opencode (github.com/sst/opencode).
+// Place at ./opencode.json (per-project) or ~/.config/opencode/opencode.json
+// (global). opencode.json accepts JSONC, so these // comments are fine.
+// Format: https://opencode.ai/docs/mcp-servers  (verify against current docs).
+//
+// Streamable HTTP alternative (desktop app running): swap the "artemis"
+// entry for a remote server:
+//   "artemis": { "type": "remote", "url": "http://127.0.0.1:<PORT>/mcp", "enabled": true }
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "artemis": {
+      "type": "local",
+      "command": ["/path/to/quiver"],
+      "environment": {
+        "ARTEMIS_LOG": "warn",
+        "ARTEMIS_SCOPE_SUFFIXES": "example.com"
+      },
+      "enabled": true
+    }
+  }
+}

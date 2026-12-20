@@ -1,0 +1,23 @@
+// Artemis MCP config for Zed (zed.dev).
+// Merge the "context_servers" block into ~/.config/zed/settings.json
+// (macOS/Linux) or a per-project .zed/settings.json. Zed settings accept
+// JSONC, so these // comments are fine. Open via the command palette:
+// "zed: open settings".
+// Format: Zed context_servers; verify against https://zed.dev/docs/ai/mcp
+// (the "source": "custom" flag marks a manually-added server).
+//
+// Zed's custom context servers are stdio only; for the desktop-app HTTP
+// transport use a client that supports a remote MCP URL (see the index README).
+{
+  "context_servers": {
+    "artemis": {
+      "source": "custom",
+      "command": "/path/to/quiver",
+      "args": [],
+      "env": {
+        "ARTEMIS_LOG": "warn",
+        "ARTEMIS_SCOPE_SUFFIXES": "example.com"
+      }
+    }
+  }
+}
